@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Lexicon Starforge — Etymology Constellation Atlas</title>
+  <link rel="stylesheet" href="dist/bundle.css">
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="starfield-canvas"></canvas>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay" class="overlay-screen">
+    <div class="title-card">
+      <img src="assets/sprites/star_seal.png" alt="Celestial Star Seal" class="title-emblem">
+      <div class="title-eyebrow">SCHOLARLY ETYMOLOGY ATLAS</div>
+      <h1 class="title-heading">Lexicon Starforge</h1>
+      <p class="title-subtitle">
+        Fuse classical Greek &amp; Latin roots with prefixes to illuminate academic word constellations, then excavate unfamiliar terms in literature &amp; science.
+      </p>
+      <div class="title-meta-row">
+        <span>9 Classical Roots</span>
+        <span class="dot">✦</span>
+        <span>24 Academic Terms</span>
+        <span class="dot">✦</span>
+        <span>8 Classic Excerpts</span>
+      </div>
+      <button id="btn-start" class="btn-gold-primary" type="button">
+        Begin Forging
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Gameplay UI Overlay -->
+  <div id="hud-root" class="hud-root hidden">
+    <!-- Top Bar -->
+    <header class="top-bar">
+      <div class="brand-cluster">
+        <img src="assets/sprites/star_seal.png" alt="" class="brand-icon">
+        <span class="brand-title">Lexicon Starforge</span>
+      </div>
+
+      <nav class="mode-tabs" aria-label="Workspace Modes">
+        <button class="mode-tab active" data-mode="forge" type="button">Word Forge</button>
+        <button class="mode-tab" data-mode="atlas" type="button">Atlas</button>
+        <button class="mode-tab" data-mode="excavate" type="button">Excerpts</button>
+      </nav>
+
+      <div class="stat-cluster">
+        <div class="stat-pill" title="Mastery Score">
+          <span class="stat-star">★</span>
+          <span id="hud-score">0</span>
+        </div>
+        <div class="stat-pill" title="Constellation Terms Forged">
+          <span id="hud-progress">0/24</span>
+        </div>
+        <button id="btn-mute" class="icon-btn" type="button" aria-label="Toggle Audio" title="Toggle Audio">
+          ♪
+        </button>
+      </div>
+    </header>
+
+    <!-- MODE 1: WORD FORGE -->
+    <main id="view-forge" class="mode-view forge-layout">
+      <div class="chapter-strip" id="forge-chapters"></div>
+
+      <section class="forge-center">
+        <div class="definition-card" id="definition-card">
+          <div class="def-header">
+            <span class="pos-badge" id="def-pos">ADJECTIVE</span>
+            <span class="term-counter" id="def-counter">TERM 1 OF 6</span>
+          </div>
+          <p class="def-text" id="def-text">Loading scholarly definition...</p>
+        </div>
+
+        <!-- Crucible Workspace (Hidden when showing forged discovery) -->
+        <div class="crucible-panel" id="crucible-panel">
+          <div class="crucible-slots">
+            <div class="drop-slot" id="slot-root" data-slot="root" tabindex="0" role="button" aria-label="Root Core Slot">
+              <span class="slot-kind">ROOT CORE</span>
+              <span class="slot-value" id="slot-root-val">Drag or Tap Root</span>
+              <span class="slot-gloss" id="slot-root-gloss">Latin / Greek core</span>
+            </div>
+
+            <div class="crucible-plus" aria-hidden="true">+</div>
+
+            <div class="drop-slot" id="slot-affix" data-slot="affix" tabindex="0" role="button" aria-label="Affix Modifier Slot">
+              <span class="slot-kind">PREFIX / AFFIX</span>
+              <span class="slot-value" id="slot-affix-val">Drag or Tap Affix</span>
+              <span class="slot-gloss" id="slot-affix-gloss">Nuance modifier</span>
+            </div>
+          </div>
+
+          <div class="crucible-actions">
+            <button id="btn-clear-slots" class="btn-ghost-sm" type="button">Clear</button>
+            <span class="crucible-hint-prompt" id="crucible-prompt">Drag or tap a Root Core + Affix to fuse</span>
+            <button id="btn-skip-term" class="btn-ghost-sm" type="button">Next ↻</button>
+          </div>
+
+          <div class="shadow-hint hidden" id="shadow-hint" role="status"></div>
+        </div>
+
+        <!-- Discovery Banner (Shown after forging a word) -->
+        <div class="discovery-card hidden" id="discovery-card" role="status">
+          <div class="discovery-badge">✦ CONSTELLATION ILLUMINATED · +100 ★</div>
+          <h2 class="discovery-word" id="discovery-word">ELUCIDATE</h2>
+          <div class="discovery-formula" id="discovery-formula">e- (out) + luc (light) + -ate (make)</div>
+          <p class="discovery-note" id="discovery-note"></p>
+          <div class="discovery-actions">
+            <button id="btn-next-term" class="btn-gold-sm" type="button">Next Term →</button>
+            <button id="btn-view-atlas-from-forge" class="btn-ghost-sm" type="button">View in Atlas</button>
+          </div>
+        </div>
+
+        <!-- Chapter Complete Banner -->
+        <div class="discovery-card hidden" id="chapter-complete-card">
+          <div class="discovery-badge">✦ CHAPTER CONSTELLATION COMPLETE</div>
+          <h2 class="discovery-word" id="chapter-complete-title">Light &amp; Belief</h2>
+          <p class="discovery-note">
+            Every term in this constellation shines in your Atlas. Excavate classic excerpts using these roots or advance to the next chapter.
+          </p>
+          <div class="discovery-actions">
+            <button id="btn-go-excavate" class="btn-gold-sm" type="button">Excavate Excerpts →</button>
+            <button id="btn-next-chapter" class="btn-ghost-sm" type="button">Next Chapter</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Morpheme Trays -->
+      <section class="morpheme-dock">
+        <div class="tray-box">
+          <div class="tray-label">ROOT CORES</div>
+          <div class="morpheme-grid" id="tray-roots"></div>
+        </div>
+        <div class="tray-box">
+          <div class="tray-label">PREFIXES &amp; AFFIXES</div>
+          <div class="morpheme-grid" id="tray-affixes"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- MODE 2: CONSTELLATION ATLAS -->
+    <main id="view-atlas" class="mode-view atlas-layout hidden">
+      <div class="atlas-toolbar" id="atlas-filters"></div>
+      <aside class="folio-panel" id="atlas-folio">
+        <div class="folio-eyebrow">CELESTIAL FOLIO</div>
+        <h2 class="folio-title" id="folio-title">Constellation Atlas</h2>
+        <div class="folio-meta" id="folio-meta">Click any glowing star or root node to inspect its word family.</div>
+        <p class="folio-body" id="folio-body">
+          Each classical root anchors a constellation of SAT/GRE cognates. Golden lines link every term you have forged in the Starforge.
+        </p>
+        <div class="folio-cognates" id="folio-cognates"></div>
+        <div class="folio-actions" id="folio-actions"></div>
+      </aside>
+    </main>
+
+    <!-- MODE 3: EXCERPT EXCAVATION -->
+    <main id="view-excavate" class="mode-view excavate-layout hidden">
+      <div class="excerpt-tabs" id="excerpt-tabs"></div>
+      <div class="excavate-grid">
+        <article class="passage-card">
+          <div class="passage-meta">
+            <span class="pos-badge" id="passage-discipline">NATURAL PHILOSOPHY</span>
+            <span class="passage-source" id="passage-source">Opticks Archive</span>
+          </div>
+          <h2 class="passage-title" id="passage-title">On Prisms &amp; Refracted Light</h2>
+          <p class="passage-text" id="passage-text"></p>
+          <div class="passage-footer" id="passage-footer">
+            Tap any underlined golden term above to excavate its classical root and contextual meaning.
+          </div>
+        </article>
+
+        <aside class="analyzer-card" id="analyzer-card">
+          <div class="folio-eyebrow">EXCERPT ANALYZER</div>
+          <h3 class="analyzer-word" id="analyzer-word">Select a Term</h3>
+          <p class="analyzer-prompt" id="analyzer-prompt">
+            Click an underlined academic word in the excerpt to dissect its root and decode its meaning in context.
+          </p>
+          <div class="analyzer-step hidden" id="analyzer-step-root">
+            <div class="step-label">1. IDENTIFY THE CLASSICAL ROOT</div>
+            <div class="choice-list" id="analyzer-root-choices"></div>
+          </div>
+          <div class="analyzer-step hidden" id="analyzer-step-meaning">
+            <div class="step-label">2. DECODE CONTEXTUAL MEANING</div>
+            <div class="choice-list" id="analyzer-meaning-choices"></div>
+          </div>
+          <div class="shadow-hint hidden" id="analyzer-hint"></div>
+          <div class="analyzer-result hidden" id="analyzer-result"></div>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <!-- Floating Drag Ghost -->
+  <div id="drag-ghost" class="drag-ghost hidden"></div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

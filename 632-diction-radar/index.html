@@ -1,0 +1,1024 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Diction Radar — Literary-Tone Micro-Lab</title>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-ink: #0f1115;
+      --bg-folio: rgba(20, 24, 32, 0.88);
+      --bg-card: rgba(25, 30, 40, 0.92);
+      --border-subtle: rgba(232, 184, 109, 0.18);
+      --border-strong: rgba(232, 184, 109, 0.48);
+      --ivory: #f4efe6;
+      --ivory-dim: rgba(244, 239, 230, 0.72);
+      --muted: #94a3b8;
+      --gold: #e8b86d;
+      --gold-soft: rgba(232, 184, 109, 0.16);
+      --teal: #2dd4bf;
+      --teal-soft: rgba(45, 212, 191, 0.16);
+      --crimson: #f87171;
+      --crimson-soft: rgba(248, 113, 113, 0.16);
+      --font-serif: 'Spectral', Georgia, 'Times New Roman', serif;
+      --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-ink);
+      color: var(--ivory);
+      font-family: var(--font-sans);
+      user-select: none;
+    }
+
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: block;
+      z-index: 0;
+      touch-action: none;
+    }
+
+    /* Full-viewport UI overlay */
+    #app-shell {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      padding: max(14px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+      pointer-events: none;
+    }
+
+    /* ---------- TITLE OVERLAY ---------- */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: radial-gradient(circle at 50% 45%, rgba(15, 17, 21, 0.45), rgba(9, 11, 15, 0.84));
+      backdrop-filter: blur(4px);
+      pointer-events: auto;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+    #title-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .title-frame {
+      max-width: 560px;
+      width: 100%;
+      background: rgba(18, 22, 30, 0.9);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 34px 36px 30px;
+      text-align: center;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(244, 239, 230, 0.08);
+    }
+
+    .eyebrow {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--teal);
+      margin-bottom: 10px;
+    }
+
+    .title-heading {
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: clamp(36px, 5vw, 52px);
+      line-height: 1.08;
+      letter-spacing: -0.01em;
+      color: var(--ivory);
+      margin-bottom: 10px;
+    }
+
+    .title-sub {
+      font-family: var(--font-serif);
+      font-size: 17px;
+      line-height: 1.5;
+      color: var(--ivory-dim);
+      margin-bottom: 20px;
+    }
+
+    .title-steps {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+
+    .step-pill {
+      font-size: 12px;
+      color: var(--ivory-dim);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(232, 184, 109, 0.22);
+      border-radius: 999px;
+      padding: 6px 12px;
+    }
+    .step-pill strong {
+      color: var(--gold);
+      font-weight: 600;
+    }
+
+    .best-badge {
+      display: inline-block;
+      font-size: 12px;
+      color: var(--gold);
+      background: var(--gold-soft);
+      border: 1px solid rgba(232, 184, 109, 0.35);
+      border-radius: 999px;
+      padding: 4px 12px;
+      margin-bottom: 18px;
+    }
+    .best-badge.hidden {
+      display: none;
+    }
+
+    .primary-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 48px;
+      padding: 12px 30px;
+      border-radius: 999px;
+      border: 1px solid var(--gold);
+      background: linear-gradient(135deg, #d4a353, #b98332);
+      color: #101319;
+      font-family: var(--font-sans);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 0 24px rgba(232, 184, 109, 0.32);
+      transition: transform 0.14s ease, box-shadow 0.2s ease, filter 0.14s ease;
+    }
+    .primary-btn:hover {
+      filter: brightness(1.08);
+      box-shadow: 0 0 32px rgba(232, 184, 109, 0.5);
+    }
+    .primary-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* ---------- TOP HUD BAR ---------- */
+    #hud-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 14px;
+      background: rgba(16, 20, 28, 0.86);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      backdrop-filter: blur(8px);
+      pointer-events: auto;
+      flex-shrink: 0;
+    }
+    #hud-bar.hidden {
+      visibility: hidden;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .hud-brand {
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: 17px;
+      color: var(--ivory);
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+    .hud-brand span {
+      color: var(--gold);
+    }
+
+    .hud-stat {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .hud-label {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .hud-value {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ivory);
+      font-variant-numeric: tabular-nums;
+    }
+    .hud-value.gold { color: var(--gold); }
+    .hud-value.teal { color: var(--teal); }
+
+    .meter-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 12px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(45, 212, 191, 0.22);
+      border-radius: 999px;
+    }
+    .meter-pips {
+      display: flex;
+      gap: 5px;
+    }
+    .meter-pip {
+      width: 16px;
+      height: 6px;
+      border-radius: 3px;
+      background: rgba(148, 163, 184, 0.22);
+      transition: background 0.25s ease, box-shadow 0.25s ease;
+    }
+    .meter-pip.active {
+      background: var(--teal);
+      box-shadow: 0 0 10px rgba(45, 212, 191, 0.7);
+    }
+
+    .progress-ticks {
+      display: flex;
+      gap: 4px;
+      margin-top: 2px;
+    }
+    .progress-tick {
+      width: 12px;
+      height: 3px;
+      border-radius: 2px;
+      background: rgba(148, 163, 184, 0.24);
+    }
+    .progress-tick.done { background: var(--teal); }
+    .progress-tick.current { background: var(--gold); }
+
+    .icon-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--ivory);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 16px;
+      transition: border-color 0.16s ease, background 0.16s ease;
+    }
+    .icon-btn:hover {
+      border-color: var(--gold);
+      background: var(--gold-soft);
+    }
+
+    /* ---------- MAIN WORKSPACE ---------- */
+    #lab-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1.18fr) minmax(300px, 0.82fr);
+      gap: 18px;
+      margin-top: 14px;
+      align-items: stretch;
+    }
+    #lab-grid.hidden {
+      visibility: hidden;
+    }
+
+    /* Left Folio Panel */
+    .folio-panel {
+      background: var(--bg-folio);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 22px 26px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      backdrop-filter: blur(8px);
+      pointer-events: auto;
+      overflow-y: auto;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .folio-panel.flash-error {
+      border-color: rgba(248, 113, 113, 0.75);
+      box-shadow: 0 0 28px rgba(248, 113, 113, 0.24);
+    }
+    .folio-panel.flash-success {
+      border-color: rgba(45, 212, 191, 0.7);
+      box-shadow: 0 0 32px rgba(45, 212, 191, 0.2);
+    }
+
+    .folio-meta {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid rgba(232, 184, 109, 0.14);
+      padding-bottom: 12px;
+    }
+
+    .folio-title {
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: clamp(20px, 2.2vw, 26px);
+      color: var(--ivory);
+      line-height: 1.15;
+    }
+    .folio-source {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 3px;
+      letter-spacing: 0.03em;
+    }
+
+    .opening-badge {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 2px;
+      padding: 6px 11px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+    .opening-badge .tag-k {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .opening-badge .tag-v {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--gold);
+    }
+
+    .scan-prompt {
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--teal);
+      font-weight: 600;
+    }
+
+    /* Interactive Literary Passage */
+    .passage-body {
+      font-family: var(--font-serif);
+      font-size: clamp(19px, 2.15vw, 24px);
+      line-height: 1.72;
+      color: var(--ivory);
+      padding: 6px 0;
+    }
+
+    .p-word {
+      display: inline;
+      padding: 2px 4px;
+      margin: 0 -1px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+      border-bottom: 1px solid transparent;
+    }
+    .p-word:hover {
+      background: rgba(232, 184, 109, 0.14);
+      border-bottom-color: rgba(232, 184, 109, 0.45);
+    }
+    .p-word.selected {
+      background: rgba(232, 184, 109, 0.26);
+      color: #fffaf0;
+      border-bottom: 2px solid var(--gold);
+      box-shadow: 0 0 12px rgba(232, 184, 109, 0.25);
+    }
+    .p-word.pivot-confirmed {
+      background: rgba(45, 212, 191, 0.24);
+      color: #ecfeff;
+      border-bottom: 2px solid var(--teal);
+      box-shadow: 0 0 14px rgba(45, 212, 191, 0.28);
+    }
+    .p-word.locked {
+      cursor: default;
+    }
+
+    /* Selection readout & Diagnostic Feedback */
+    .folio-footer {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      border-top: 1px solid rgba(232, 184, 109, 0.14);
+      padding-top: 12px;
+    }
+
+    .selection-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .selection-chip {
+      font-size: 13px;
+      color: var(--ivory-dim);
+    }
+    .selection-chip strong {
+      color: var(--gold);
+      font-family: var(--font-serif);
+      font-size: 15px;
+    }
+
+    .feedback-box {
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 14px;
+      line-height: 1.5;
+      border: 1px solid transparent;
+      display: none;
+    }
+    .feedback-box.visible {
+      display: block;
+    }
+    .feedback-box.hint {
+      background: var(--crimson-soft);
+      border-color: rgba(248, 113, 113, 0.4);
+      color: #fecaca;
+    }
+    .feedback-box.success {
+      background: var(--teal-soft);
+      border-color: rgba(45, 212, 191, 0.42);
+      color: #e6fffb;
+    }
+    .feedback-title {
+      font-weight: 700;
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .feedback-box.success .feedback-title { color: var(--teal); }
+    .feedback-box.hint .feedback-title { color: var(--crimson); }
+
+    .folio-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .secondary-btn {
+      min-height: 44px;
+      padding: 9px 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.32);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--ivory-dim);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.16s ease, color 0.16s ease;
+    }
+    .secondary-btn:hover {
+      border-color: var(--gold);
+      color: var(--ivory);
+    }
+    .secondary-btn.hidden {
+      display: none;
+    }
+
+    .next-btn {
+      min-height: 44px;
+      padding: 10px 22px;
+      border-radius: 999px;
+      border: 1px solid var(--teal);
+      background: linear-gradient(135deg, #2dd4bf, #0d9488);
+      color: #08201e;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 0 20px rgba(45, 212, 191, 0.32);
+    }
+    .next-btn.hidden {
+      display: none;
+    }
+
+    /* Right Tone Wheel Panel */
+    .wheel-panel {
+      background: var(--bg-folio);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      backdrop-filter: blur(8px);
+      pointer-events: auto;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
+      min-height: 0;
+    }
+
+    .wheel-header {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .wheel-header span:last-child {
+      color: var(--gold);
+    }
+
+    .wheel-stage {
+      flex: 1;
+      width: 100%;
+      min-height: 220px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #wheel-canvas {
+      width: min(100%, 350px);
+      aspect-ratio: 1 / 1;
+      max-height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    .tone-readout {
+      width: 100%;
+      min-height: 68px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: rgba(14, 17, 24, 0.85);
+      border: 1px solid rgba(232, 184, 109, 0.18);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 3px;
+    }
+    .tone-readout-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .tone-name {
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: 18px;
+      color: var(--gold);
+    }
+    .tone-tag {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: var(--teal);
+      text-transform: uppercase;
+    }
+    .tone-def {
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--ivory-dim);
+    }
+
+    .lock-action-btn {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: rgba(232, 184, 109, 0.14);
+      color: var(--gold);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .lock-action-btn:not(:disabled):hover {
+      background: linear-gradient(135deg, #d4a353, #b98332);
+      color: #101319;
+      box-shadow: 0 0 20px rgba(232, 184, 109, 0.35);
+    }
+    .lock-action-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    /* ---------- SUMMARY OVERLAY ---------- */
+    #summary-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 12;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(9, 11, 16, 0.84);
+      backdrop-filter: blur(6px);
+      pointer-events: auto;
+      transition: opacity 0.3s ease, visibility 0.3s ease;
+    }
+    #summary-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .summary-card {
+      max-width: 640px;
+      width: 100%;
+      max-height: 92dvh;
+      overflow-y: auto;
+      background: rgba(18, 22, 30, 0.96);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 28px 30px;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.7);
+    }
+
+    .summary-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin: 18px 0;
+    }
+    .stat-tile {
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+    }
+    .stat-tile .k {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .stat-tile .v {
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: 26px;
+      color: var(--gold);
+      margin-top: 2px;
+    }
+
+    .lexicon-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--teal);
+      margin-bottom: 10px;
+    }
+
+    .lexicon-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+    .lex-item {
+      padding: 9px 11px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+    }
+    .lex-item.mastered {
+      border-color: rgba(45, 212, 191, 0.45);
+      background: rgba(45, 212, 191, 0.08);
+    }
+    .lex-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--ivory);
+    }
+    .lex-pivot {
+      font-family: var(--font-serif);
+      font-size: 12px;
+      color: var(--gold);
+      margin-top: 2px;
+    }
+
+    .summary-actions {
+      display: flex;
+      justify-content: center;
+    }
+
+    /* ---------- RESPONSIVE: NARROW / EDITOR PANE & MOBILE ---------- */
+    @media (max-width: 900px) {
+      #lab-grid {
+        grid-template-columns: minmax(0, 1.05fr) minmax(250px, 0.95fr);
+        gap: 12px;
+      }
+      .folio-panel {
+        padding: 16px 18px;
+      }
+      .hud-brand {
+        display: none;
+      }
+    }
+
+    /* Compact Landscape Phone (e.g. 844x390) */
+    @media (max-height: 460px) and (orientation: landscape) {
+      #app-shell {
+        padding: 8px 12px 8px 56px; /* Clear top-left host Play menu */
+      }
+      #hud-bar {
+        padding: 5px 10px;
+      }
+      .hud-brand, .progress-ticks {
+        display: none;
+      }
+      #lab-grid {
+        margin-top: 8px;
+        gap: 10px;
+        grid-template-columns: minmax(0, 1.25fr) minmax(240px, 0.75fr);
+      }
+      .folio-panel {
+        padding: 12px 14px;
+        gap: 8px;
+      }
+      .passage-body {
+        font-size: 16px;
+        line-height: 1.5;
+      }
+      .wheel-panel {
+        padding: 8px 10px;
+        gap: 6px;
+      }
+      .wheel-stage {
+        min-height: 160px;
+      }
+      #wheel-canvas {
+        width: min(100%, 200px);
+      }
+      .tone-readout {
+        min-height: 44px;
+        padding: 6px 10px;
+      }
+      .tone-def {
+        font-size: 11px;
+      }
+      .title-frame {
+        padding: 18px 24px;
+      }
+      .title-steps {
+        margin-bottom: 14px;
+      }
+    }
+
+    /* Portrait Phone Fallback (e.g. 390x844) */
+    @media (max-width: 680px) and (orientation: portrait) {
+      #app-shell {
+        padding: max(10px, env(safe-area-inset-top)) 12px max(10px, env(safe-area-inset-bottom)) 12px;
+        overflow-y: auto;
+      }
+      #hud-bar {
+        padding: 6px 10px;
+        margin-left: 44px; /* Clear top-left host menu */
+      }
+      .hud-brand, .meter-pips {
+        display: none;
+      }
+      #lab-grid {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto auto;
+        overflow-y: auto;
+      }
+      .wheel-stage {
+        min-height: 240px;
+      }
+      #wheel-canvas {
+        width: min(100%, 275px);
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="bg-canvas"></canvas>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay">
+    <div class="title-frame">
+      <div class="eyebrow">Literary-Tone Micro-Lab</div>
+      <h1 class="title-heading">Diction Radar</h1>
+      <p class="title-sub">
+        Scan classic prose for the exact phrase where a narrator’s voice quietly shifts—then lock the precise tone on the radial wheel.
+      </p>
+      <div id="best-score-badge" class="best-badge hidden">Best Score: 0</div>
+      <div class="title-steps">
+        <span class="step-pill"><strong>1.</strong> Highlight pivot diction</span>
+        <span class="step-pill"><strong>2.</strong> Dial the exact tone</span>
+        <span class="step-pill"><strong>3.</strong> Lock &amp; build multiplier</span>
+      </div>
+      <button id="start-btn" class="primary-btn" type="button">Begin Analysis</button>
+    </div>
+  </div>
+
+  <!-- Active Lab Shell -->
+  <div id="app-shell">
+    <header id="hud-bar" class="hidden">
+      <div class="hud-group">
+        <div class="hud-brand">Diction <span>Radar</span></div>
+        <div class="hud-stat">
+          <span class="hud-label">Passage</span>
+          <span id="hud-passage" class="hud-value">01 / 07</span>
+          <div id="progress-ticks" class="progress-ticks"></div>
+        </div>
+      </div>
+
+      <div class="meter-wrap" title="Stylistic Meter Multiplier">
+        <div class="hud-stat">
+          <span class="hud-label">Stylistic Meter</span>
+          <span id="hud-multiplier" class="hud-value teal">1.0×</span>
+        </div>
+        <div id="meter-pips" class="meter-pips">
+          <span class="meter-pip active"></span>
+          <span class="meter-pip"></span>
+          <span class="meter-pip"></span>
+          <span class="meter-pip"></span>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <div class="hud-stat">
+          <span class="hud-label">Accuracy</span>
+          <span id="hud-accuracy" class="hud-value">100%</span>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">Score</span>
+          <span id="hud-score" class="hud-value gold">0</span>
+        </div>
+        <button id="mute-btn" class="icon-btn" type="button" aria-label="Toggle audio" title="Toggle Audio">
+          🔊
+        </button>
+      </div>
+    </header>
+
+    <main id="lab-grid" class="hidden">
+      <!-- Left: Classic Literature Folio -->
+      <section id="folio-panel" class="folio-panel">
+        <div>
+          <div class="folio-meta">
+            <div>
+              <h2 id="folio-title" class="folio-title">Passage Title</h2>
+              <div id="folio-source" class="folio-source">Archival Citation</div>
+            </div>
+            <div class="opening-badge">
+              <span class="tag-k">Opening Register</span>
+              <span id="opening-tone" class="tag-v">Formal</span>
+            </div>
+          </div>
+
+          <div style="margin-top: 12px;">
+            <div id="scan-prompt" class="scan-prompt">Click or tap the tonal pivot phrase in the passage</div>
+          </div>
+
+          <article id="passage-body" class="passage-body" aria-label="Literary Passage"></article>
+        </div>
+
+        <div class="folio-footer">
+          <div class="selection-bar">
+            <div id="selection-chip" class="selection-chip">
+              Pivot Diction: <strong>None selected</strong>
+            </div>
+          </div>
+
+          <div id="feedback-box" class="feedback-box">
+            <div id="feedback-title" class="feedback-title">Editorial Breakdown</div>
+            <div id="feedback-text"></div>
+          </div>
+
+          <div class="folio-actions">
+            <button id="reveal-btn" class="secondary-btn hidden" type="button">Reveal Answer</button>
+            <button id="next-btn" class="next-btn hidden" type="button">Next Passage →</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Glowing Radial Tone Wheel -->
+      <aside class="wheel-panel">
+        <div class="wheel-header">
+          <span>Radial Tone Wheel</span>
+          <span id="wheel-status">Dial Descriptor</span>
+        </div>
+
+        <div class="wheel-stage">
+          <canvas id="wheel-canvas"></canvas>
+        </div>
+
+        <div class="tone-readout">
+          <div class="tone-readout-top">
+            <span id="tone-name" class="tone-name">Select a Tone</span>
+            <span id="tone-tag" class="tone-tag">AP / SAT LEXICON</span>
+          </div>
+          <div id="tone-def" class="tone-def">
+            Click or drag around the radial wheel to inspect nuanced literary tone descriptors.
+          </div>
+        </div>
+
+        <button id="lock-btn" class="lock-action-btn" type="button" disabled>
+          Lock Analysis
+        </button>
+      </aside>
+    </main>
+  </div>
+
+  <!-- End-of-Run Summary Overlay -->
+  <div id="summary-overlay" class="hidden">
+    <div class="summary-card">
+      <div class="eyebrow">Analysis Complete</div>
+      <h2 class="title-heading" style="font-size: 34px;">Editorial Dossier</h2>
+      <p id="summary-subtitle" class="title-sub" style="margin-bottom: 6px; font-size: 16px;">
+        Precision diction scan complete.
+      </p>
+
+      <div class="summary-stats">
+        <div class="stat-tile">
+          <div class="k">Final Score</div>
+          <div id="sum-score" class="v">0</div>
+        </div>
+        <div class="stat-tile">
+          <div class="k">Accuracy</div>
+          <div id="sum-accuracy" class="v" style="color: var(--teal);">100%</div>
+        </div>
+        <div class="stat-tile">
+          <div class="k">Best Score</div>
+          <div id="sum-best" class="v">0</div>
+        </div>
+      </div>
+
+      <div class="lexicon-title">Mastered Tone Vocabulary</div>
+      <div id="lexicon-grid" class="lexicon-grid"></div>
+
+      <div class="summary-actions">
+        <button id="play-again-btn" class="primary-btn" type="button">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

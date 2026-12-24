@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Twin-Mirror Verse Lab</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <canvas id="gallery-canvas" aria-hidden="true"></canvas>
+
+    <!-- Persistent HUD (visible during gameplay) -->
+    <header id="hud" class="hud hidden" aria-label="Studio HUD">
+      <div class="hud-left">
+        <div class="exhibit-pill" id="hud-exhibit">Exhibit 1 / 6</div>
+        <div class="exhibit-dots" id="hud-dots" aria-label="Exhibit progress"></div>
+      </div>
+
+      <div class="hud-center">
+        <div class="resonance-block">
+          <span class="resonance-label">Resonance</span>
+          <div class="resonance-track" aria-hidden="true">
+            <div class="resonance-fill" id="hud-resonance-fill"></div>
+          </div>
+          <span class="resonance-score" id="hud-score">0</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <button id="btn-guide" class="hud-btn" type="button" aria-label="Open Lab Guide">
+          <span class="btn-icon" aria-hidden="true">❖</span>
+          <span class="btn-text">Lab Guide</span>
+        </button>
+        <button id="btn-mute" class="hud-btn icon-only" type="button" aria-label="Toggle Audio" aria-pressed="false">
+          <span id="mute-icon" aria-hidden="true">♪</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Title Overlay -->
+    <section id="title-screen" class="overlay title-screen" aria-label="Title Screen">
+      <div class="title-card">
+        <img class="title-crest" src="assets/sprites/mirror_crest.png" alt="Twin-Mirror Crest">
+        <p class="eyebrow">POETIC-LOGIC STUDIO · ARCHIVAL EDITION</p>
+        <h1 class="game-title">Twin-Mirror Verse Lab</h1>
+        <p class="game-subtitle">
+          Flip mirrored contradictions to separate literal surface from figurative truth, classify poetic figures, and awaken the gallery walls with ink and resonance.
+        </p>
+        <div class="title-actions">
+          <button id="btn-start" class="primary-btn" type="button">Enter the Studio</button>
+          <button id="btn-title-guide" class="secondary-btn" type="button">Lab Guide</button>
+        </div>
+        <div class="title-meta">
+          <span id="title-best-score" class="best-badge hidden"></span>
+          <span class="device-tags">Paradox · Oxymoron · Synecdoche · Metonymy · Conceit</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Gameplay Stage -->
+    <main id="play-stage" class="play-stage hidden" aria-live="polite">
+      <article class="exhibit-frame" id="exhibit-frame">
+        <!-- Exhibit Header -->
+        <div class="exhibit-header">
+          <div class="exhibit-meta-row">
+            <span class="exhibit-roman" id="exhibit-roman">EXHIBIT I</span>
+            <nav class="step-stepper" aria-label="Lab Mixer Steps">
+              <span class="step-chip" data-step="1">1. Twin Mirror</span>
+              <span class="step-arrow" aria-hidden="true">›</span>
+              <span class="step-chip" data-step="2">2. Device Stamp</span>
+              <span class="step-arrow" aria-hidden="true">›</span>
+              <span class="step-chip" data-step="3">3. Theme Plaque</span>
+            </nav>
+          </div>
+          <blockquote class="verse-line" id="verse-line">“The child is father of the man”</blockquote>
+          <p class="verse-source" id="verse-source">— Archival Lyric Plate</p>
+        </div>
+
+        <!-- Step 1: Twin-Mirror Paradox Card -->
+        <section id="step-mirror" class="step-panel">
+          <p class="step-prompt" id="mirror-prompt">
+            Tap each mirror half to align the <strong>Literal Surface</strong> with its <strong>Figurative Resolution</strong>.
+          </p>
+          <div class="mirror-workbench">
+            <button type="button" class="mirror-card" id="mirror-left" aria-label="Flip Literal Surface Mirror">
+              <div class="mirror-inner" id="mirror-left-inner">
+                <div class="mirror-head">
+                  <span class="mirror-tag">Literal Surface</span>
+                  <span class="mirror-count" id="mirror-left-count">1 / 3</span>
+                </div>
+                <p class="mirror-text" id="mirror-left-text"></p>
+                <span class="mirror-hint" id="mirror-left-hint">Tap to reflect ↻</span>
+              </div>
+            </button>
+
+            <div class="mirror-axis" aria-hidden="true">
+              <div class="axis-line"></div>
+              <img class="axis-crest" src="assets/sprites/mirror_crest.png" alt="">
+              <div class="axis-line"></div>
+            </div>
+
+            <button type="button" class="mirror-card" id="mirror-right" aria-label="Flip Figurative Resolution Mirror">
+              <div class="mirror-inner" id="mirror-right-inner">
+                <div class="mirror-head">
+                  <span class="mirror-tag">Figurative Truth</span>
+                  <span class="mirror-count" id="mirror-right-count">1 / 3</span>
+                </div>
+                <p class="mirror-text" id="mirror-right-text"></p>
+                <span class="mirror-hint" id="mirror-right-hint">Tap to reflect ↻</span>
+              </div>
+            </button>
+          </div>
+          <div class="step-action-row">
+            <button type="button" id="btn-align" class="primary-btn compact">Align Mirrors</button>
+          </div>
+        </section>
+
+        <!-- Step 2: Literary Device Stamp -->
+        <section id="step-classify" class="step-panel hidden">
+          <div class="resolved-ribbon" id="classify-ribbon"></div>
+          <p class="step-prompt">
+            Stamp the literary figure operating inside this verse:
+          </p>
+          <div class="stamp-grid" id="stamp-grid"></div>
+        </section>
+
+        <!-- Step 3: Theme Linking Plaque -->
+        <section id="step-theme" class="step-panel hidden">
+          <div class="resolved-ribbon" id="theme-ribbon"></div>
+          <p class="step-prompt">
+            Link this resolved figure to the exhibit’s overarching <strong>Theme Plaque</strong>:
+          </p>
+          <div class="plaque-grid" id="plaque-grid"></div>
+        </section>
+
+        <!-- Exhibit Resolved Summary -->
+        <section id="step-resolved" class="step-panel hidden">
+          <div class="resolved-showcase">
+            <img class="resolved-seal" src="assets/sprites/wax_seal.png" alt="Curator Wax Seal">
+            <div class="resolved-copy">
+              <div class="resolved-badge-row">
+                <span class="device-badge" id="resolved-device">Paradox</span>
+                <span class="theme-badge" id="resolved-theme">Continuity of Identity</span>
+              </div>
+              <p class="curator-note" id="resolved-note"></p>
+            </div>
+          </div>
+          <div class="step-action-row">
+            <button type="button" id="btn-next-exhibit" class="primary-btn compact">Next Exhibit →</button>
+          </div>
+        </section>
+
+        <!-- Live Curator Feedback Strip -->
+        <div id="feedback-bar" class="feedback-bar" role="status" aria-live="polite">
+          <img class="feedback-ink-icon" src="assets/sprites/ink_bottle.png" alt="" aria-hidden="true">
+          <span id="feedback-text">Flip both mirror halves until the contradiction unlocks its deeper truth.</span>
+        </div>
+      </article>
+    </main>
+
+    <!-- Completion / Curated Gallery Screen -->
+    <section id="complete-screen" class="overlay complete-screen hidden" aria-label="Curated Gallery Complete">
+      <div class="complete-card">
+        <div class="complete-header">
+          <img class="complete-seal" src="assets/sprites/wax_seal.png" alt="Curator Seal">
+          <div>
+            <p class="eyebrow">GALLERY EXHIBITION COMPLETE</p>
+            <h2 class="complete-title" id="complete-rank">Master Poetic-Logic Curator</h2>
+          </div>
+          <div class="complete-stats">
+            <div class="stat-box">
+              <span class="stat-label">Resonance</span>
+              <span class="stat-value" id="complete-score">0</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Precision</span>
+              <span class="stat-value" id="complete-accuracy">100%</span>
+            </div>
+          </div>
+        </div>
+        <div class="gallery-recap" id="gallery-recap"></div>
+        <div class="complete-actions">
+          <button id="btn-replay" class="primary-btn" type="button">Curate Again</button>
+          <button id="btn-complete-guide" class="secondary-btn" type="button">Review Lab Guide</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Lab Guide Modal -->
+    <div id="guide-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="guide-title">
+      <div class="guide-card">
+        <div class="guide-header">
+          <div>
+            <p class="eyebrow">CURATOR’S FIELD REFERENCE</p>
+            <h2 id="guide-title" class="guide-title">Poetic-Logic Lab Guide</h2>
+          </div>
+          <button id="btn-close-guide" class="close-btn" type="button" aria-label="Close Lab Guide">✕</button>
+        </div>
+        <div class="guide-grid">
+          <div class="guide-item">
+            <h3>Paradox</h3>
+            <p>A full statement that seems logically self-contradictory yet uncovers a deeper human truth.</p>
+            <span class="guide-ex">“The child is father of the man.”</span>
+          </div>
+          <div class="guide-item">
+            <h3>Oxymoron</h3>
+            <p>Two directly opposing words placed side-by-side to compress conflicting emotions or ironies.</p>
+            <span class="guide-ex">“Cruel kindness” · “Deafening silence”</span>
+          </div>
+          <div class="guide-item">
+            <h3>Synecdoche</h3>
+            <p>A physical <em>part</em> represents the <em>whole</em> (or the whole represents a part).</p>
+            <span class="guide-ex">“All hands on deck” (hands = whole sailors)</span>
+          </div>
+          <div class="guide-item">
+            <h3>Metonymy</h3>
+            <p>A closely <em>associated object or symbol</em> stands in for an institution, person, or concept.</p>
+            <span class="guide-ex">“The crown decided” (crown = monarchy)</span>
+          </div>
+          <div class="guide-item wide">
+            <h3>Metaphysical Conceit</h3>
+            <p>An elaborate, intellectually surprising metaphor yoking two seemingly unrelated domains across an extended image.</p>
+            <span class="guide-ex">“Stiff twin compasses” representing two lovers linked across distance</span>
+          </div>
+        </div>
+        <div class="guide-footer">
+          <span class="guide-tip">Tip: Look for physical part-for-whole (Synecdoche) vs. symbolic association (Metonymy).</span>
+          <button id="btn-guide-ok" class="primary-btn compact" type="button">Return to Studio</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

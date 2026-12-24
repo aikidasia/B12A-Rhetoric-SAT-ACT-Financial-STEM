@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>The Verification Desk — The Harbor Ledger</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app" class="desk-root">
+    <!-- Live 2D ambient & particle FX canvas -->
+    <canvas id="fx-canvas" class="fx-canvas" aria-hidden="true"></canvas>
+
+    <!-- Top Broadcast HUD -->
+    <header id="hud-bar" class="hud-bar" aria-label="Newsroom HUD">
+      <div class="hud-left">
+        <div class="masthead-badge">
+          <span class="masthead-title">THE HARBOR LEDGER</span>
+          <span id="hud-case-counter" class="case-pill">WIRE 1 / 6</span>
+        </div>
+      </div>
+
+      <div class="hud-meters">
+        <div class="meter-block" title="Public Trust in The Harbor Ledger">
+          <div class="meter-header">
+            <span class="meter-label">PUBLIC TRUST</span>
+            <span id="hud-trust-val" class="meter-value trust-val">75%</span>
+          </div>
+          <div class="meter-track">
+            <div id="hud-trust-fill" class="meter-fill trust-fill" style="width: 75%"></div>
+          </div>
+        </div>
+
+        <div class="meter-block" title="Rival newsroom FlashWire scoop pressure">
+          <div class="meter-header">
+            <span class="meter-label rival-label">FLASHWIRE SCOOP</span>
+            <span id="hud-rival-val" class="meter-value rival-val">0%</span>
+          </div>
+          <div class="meter-track">
+            <div id="hud-rival-fill" class="meter-fill rival-fill" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="clock-box" title="Shift Deadline">
+          <span class="clock-label">DEADLINE</span>
+          <span id="hud-clock" class="clock-value">04:00</span>
+        </div>
+        <button id="btn-help" class="icon-btn" type="button" aria-label="Editorial Guide" title="Editorial Guide (?)">?</button>
+        <button id="btn-mute" class="icon-btn" type="button" aria-label="Toggle Sound" title="Toggle Sound (M)">SFX</button>
+      </div>
+    </header>
+
+    <!-- Main Top-Down Newsroom Desk Workspace -->
+    <main id="desk-workspace" class="desk-workspace" aria-live="polite">
+      <!-- Left: Incoming Story Dossier -->
+      <section class="desk-col col-dossier" aria-label="Incoming Story Dossier">
+        <article id="dossier-card" class="paper-card dossier-card">
+          <div class="dossier-meta">
+            <span id="dossier-urgency" class="urgency-tag">BREAKING</span>
+            <span id="dossier-wire" class="wire-code">WIRE-0814</span>
+            <span id="dossier-district" class="district-tag">Portbridge</span>
+            <span id="dossier-time" class="time-tag">08:19 AM</span>
+          </div>
+
+          <h1 id="dossier-headline" class="dossier-headline">Loading wire report...</h1>
+
+          <div id="dossier-body" class="dossier-body"></div>
+
+          <div id="dossier-edit-hint" class="edit-hint">
+            Click highlighted amber phrases to strip stealth editorializing or unattributed claims.
+          </div>
+
+          <!-- Physical Rubber Stamps Bar -->
+          <div class="stamp-bar" role="group" aria-label="Editorial Decision Stamps">
+            <button id="btn-publish" class="stamp-btn stamp-publish" type="button">
+              <span class="stamp-main">PUBLISH</span>
+              <span class="stamp-sub">Send to Press</span>
+            </button>
+            <button id="btn-hold" class="stamp-btn stamp-hold" type="button">
+              <span class="stamp-main">HOLD / CORROBORATE</span>
+              <span id="btn-hold-sub" class="stamp-sub">Request 2nd Source (-6s)</span>
+            </button>
+            <button id="btn-kill" class="stamp-btn stamp-kill" type="button">
+              <span class="stamp-main">KILL STORY</span>
+              <span class="stamp-sub">Spike Unverified Tip</span>
+            </button>
+          </div>
+        </article>
+      </section>
+
+      <!-- Center: Evidence Desk (Sources, Photo + EXIF, Audio Clip) -->
+      <section class="desk-col col-evidence" aria-label="Evidence Desk">
+        <!-- Source Sheet -->
+        <div class="evidence-card source-card">
+          <div class="card-header">
+            <span class="card-kicker">SOURCE SHEET</span>
+            <span id="source-count-badge" class="status-pill warn">1 SOURCE</span>
+          </div>
+          <div id="source-list" class="source-list"></div>
+          <div id="corroboration-banner" class="corroboration-banner hidden"></div>
+        </div>
+
+        <!-- Photo Evidence -->
+        <div class="evidence-card photo-card">
+          <div class="card-header">
+            <span class="card-kicker">PHOTO EVIDENCE</span>
+            <span id="photo-status-badge" class="status-pill neutral">UNINSPECTED</span>
+          </div>
+          <div class="photo-layout">
+            <div id="photo-frame" class="photo-frame">
+              <img id="photo-img" src="assets/photos/photo_bridge.jpg" alt="Press photo evidence" class="photo-img">
+              <div id="photo-removed-stamp" class="photo-removed-stamp hidden">REMOVED — MISLEADING</div>
+            </div>
+            <div class="photo-controls">
+              <p id="photo-caption" class="photo-caption"></p>
+              <div id="exif-panel" class="exif-panel hidden"></div>
+              <div class="photo-btn-row">
+                <button id="btn-inspect-exif" class="mini-btn primary" type="button">Inspect EXIF</button>
+                <button id="btn-flag-photo" class="mini-btn danger" type="button">Flag &amp; Remove</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Audio / Quote Clip (conditionally visible) -->
+        <div id="audio-card" class="evidence-card audio-card hidden">
+          <div class="card-header">
+            <span class="card-kicker">AUDIO / QUOTE CLIP</span>
+            <span id="audio-speaker" class="status-pill neutral">SPEAKER</span>
+          </div>
+          <div class="audio-wave-row">
+            <canvas id="audio-wave-canvas" width="240" height="38" class="wave-canvas"></canvas>
+            <button id="btn-play-clip" class="mini-btn primary" type="button">Play Clip</button>
+          </div>
+          <div id="audio-draft-quote" class="audio-quote"></div>
+          <div id="audio-transcript" class="audio-transcript hidden"></div>
+          <div class="photo-btn-row">
+            <button id="btn-inspect-audio" class="mini-btn primary" type="button">Full Transcript</button>
+            <button id="btn-restore-audio" class="mini-btn success hidden" type="button">Restore Fair Context</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Managing Editor's Verification Checklist -->
+      <aside class="desk-col col-checklist" aria-label="Verification Checklist">
+        <div class="clipboard-card">
+          <div class="clipboard-clip" aria-hidden="true"></div>
+          <h2 class="clipboard-title">VERIFICATION CHECKLIST</h2>
+          <ul id="checklist-items" class="checklist-list">
+            <li id="chk-attribution" class="chk-row">
+              <span class="chk-box">○</span>
+              <div class="chk-text">
+                <strong>Attribution Verified</strong>
+                <span>Claims tied to named or official sources</span>
+              </div>
+            </li>
+            <li id="chk-corroboration" class="chk-row">
+              <span class="chk-box">○</span>
+              <div class="chk-text">
+                <strong>Independent Corroboration</strong>
+                <span>2+ independent sources or official record</span>
+              </div>
+            </li>
+            <li id="chk-photo" class="chk-row">
+              <span class="chk-box">○</span>
+              <div class="chk-text">
+                <strong>Photo &amp; EXIF Verified</strong>
+                <span>Timestamp &amp; district match, or fake removed</span>
+              </div>
+            </li>
+            <li id="chk-neutral" class="chk-row">
+              <span class="chk-box">○</span>
+              <div class="chk-text">
+                <strong>Neutral Reporting</strong>
+                <span>No stealth editorializing or loaded bias</span>
+              </div>
+            </li>
+          </ul>
+
+          <div class="desk-note-box">
+            <span class="desk-note-label">MANAGING EDITOR NOTE</span>
+            <p id="desk-note-text" class="desk-note-text"></p>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Bottom Live Breaking-News Ticker -->
+    <footer class="ticker-bar" aria-label="Breaking News Ticker">
+      <div class="ticker-badge">LIVE WIRE</div>
+      <div class="ticker-viewport">
+        <div id="ticker-track" class="ticker-track"></div>
+      </div>
+    </footer>
+
+    <!-- Title Overlay (Over Live Desk) -->
+    <div id="overlay-title" class="modal-overlay">
+      <div class="title-card">
+        <div class="title-eyebrow">METRO HARBOR CITY DESK • EST. 1924</div>
+        <h1 class="title-main">THE VERIFICATION DESK</h1>
+        <p class="title-sub">
+          You are Managing Editor at <strong>The Harbor Ledger</strong>. Audit incoming wire tips, demand a second independent source, inspect EXIF timestamps, and strip stealth editorializing—before rival <strong>FlashWire</strong> scoops you.
+        </p>
+        <div class="title-pillars">
+          <div class="pillar"><strong>1. Edit Bias</strong><span>Click amber phrases in drafts to make copy neutral.</span></div>
+          <div class="pillar"><strong>2. Verify Evidence</strong><span>Inspect Photo EXIF metadata &amp; full audio transcripts.</span></div>
+          <div class="pillar"><strong>3. Stamp Verdict</strong><span>Hold for 2nd source, Publish clean, or Kill rumors.</span></div>
+        </div>
+        <div id="title-best-record" class="best-record hidden"></div>
+        <button id="btn-start" class="cta-btn" type="button">OPEN CITY DESK</button>
+      </div>
+    </div>
+
+    <!-- Per-Case Stamp Verdict Modal -->
+    <div id="overlay-verdict" class="modal-overlay hidden">
+      <div class="verdict-card">
+        <div id="verdict-stamp-badge" class="verdict-stamp-badge">PUBLISHED CLEAN</div>
+        <h2 id="verdict-headline" class="verdict-headline"></h2>
+        <p id="verdict-summary" class="verdict-summary"></p>
+        <div id="verdict-trust-pill" class="verdict-trust-pill">+12 PUBLIC TRUST</div>
+        <div class="verdict-lists">
+          <div id="verdict-caught-box" class="verdict-list-box caught">
+            <h3>VERIFIED / CAUGHT</h3>
+            <ul id="verdict-caught-list"></ul>
+          </div>
+          <div id="verdict-missed-box" class="verdict-list-box missed">
+            <h3>ETHICS ISSUES MISSED</h3>
+            <ul id="verdict-missed-list"></ul>
+          </div>
+        </div>
+        <button id="btn-next-case" class="cta-btn" type="button">NEXT WIRE REPORT</button>
+      </div>
+    </div>
+
+    <!-- End-of-Shift Summary Modal -->
+    <div id="overlay-gameover" class="modal-overlay hidden">
+      <div class="summary-card">
+        <div class="title-eyebrow">EDITION CLOSED • SHIFT SUMMARY</div>
+        <h2 id="summary-grade" class="summary-grade">A+ PULITZER DESK</h2>
+        <div class="summary-stats">
+          <div class="stat-tile">
+            <span class="stat-num" id="stat-trust">92%</span>
+            <span class="stat-lbl">Public Trust</span>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-num" id="stat-clean">5</span>
+            <span class="stat-lbl">Clean Reports</span>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-num" id="stat-kills">1</span>
+            <span class="stat-lbl">Rumors Killed</span>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-num" id="stat-retractions">0</span>
+            <span class="stat-lbl">Retractions</span>
+          </div>
+        </div>
+        <div id="summary-ledger" class="summary-ledger"></div>
+        <button id="btn-restart" class="cta-btn" type="button">START NEW SHIFT</button>
+      </div>
+    </div>
+
+    <!-- Quick Editorial Standards Modal -->
+    <div id="overlay-help" class="modal-overlay hidden">
+      <div class="help-card">
+        <div class="card-header">
+          <span class="card-kicker">HARBOR LEDGER — VERIFICATION STANDARDS</span>
+          <button id="btn-close-help" class="mini-btn" type="button">Close</button>
+        </div>
+        <ul class="help-list">
+          <li><strong>Corroborate Anonymous Tips:</strong> Never publish an anonymous allegation on a single tip. Click <em>HOLD / CORROBORATE</em> to seek a second independent source or official record.</li>
+          <li><strong>Kill Unverifiable Rumors:</strong> If corroboration fails and no one goes on record, click <em>KILL STORY</em> to protect Public Trust.</li>
+          <li><strong>Check Photo EXIF:</strong> Always click <em>Inspect EXIF</em>. If the date, time, lighting, or district conflicts with the story, click <em>Flag &amp; Remove</em>.</li>
+          <li><strong>Verify Audio Context:</strong> Listen and check the <em>Full Transcript</em> to catch selectively clipped quotes or omitted responses.</li>
+          <li><strong>Separate News from Commentary:</strong> Click highlighted amber phrases in the draft to remove loaded adjectives and unattributed speculation.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

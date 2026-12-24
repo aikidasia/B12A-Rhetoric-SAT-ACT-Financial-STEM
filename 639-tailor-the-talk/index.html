@@ -1,0 +1,1100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Tailor the Talk — Speech Delivery &amp; Audience Adaptation Studio</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #090e1a;
+      --panel-bg: rgba(15, 23, 42, 0.88);
+      --panel-solid: #0f172a;
+      --panel-border: rgba(56, 189, 248, 0.28);
+      --panel-border-strong: rgba(56, 189, 248, 0.55);
+      --text-primary: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent-cyan: #38bdf8;
+      --accent-indigo: #818cf8;
+      --accent-emerald: #34d399;
+      --accent-amber: #fbbf24;
+      --accent-rose: #fb7185;
+      --font-ui: 'Chakra Petch', system-ui, sans-serif;
+      --font-mono: 'Space Mono', ui-monospace, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-primary);
+      font-family: var(--font-ui);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Full-viewport UI overlay */
+    #ui-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ==================== TOP HUD BAR ==================== */
+    #hud-top {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 100%;
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    .hud-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 8px 14px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .room-identity {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .room-pill {
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: var(--accent-cyan);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .room-titles {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .room-name {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: var(--text-primary);
+      line-height: 1.15;
+    }
+
+    .room-segment {
+      font-size: 12px;
+      color: var(--accent-indigo);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .hud-metrics {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: nowrap;
+    }
+
+    .metric-box {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      line-height: 1.1;
+    }
+
+    .metric-label {
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .metric-val {
+      font-family: var(--font-mono);
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .metric-val.green { color: var(--accent-emerald); }
+    .metric-val.cyan { color: var(--accent-cyan); }
+    .metric-val.amber { color: var(--accent-amber); }
+    .metric-val.rose { color: var(--accent-rose); }
+
+    .mute-btn {
+      width: 40px;
+      height: 40px;
+      min-width: 40px;
+      border-radius: 8px;
+      border: 1px solid var(--panel-border);
+      background: rgba(30, 41, 59, 0.85);
+      color: var(--text-primary);
+      font-family: var(--font-ui);
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.15s, background 0.15s, transform 0.1s;
+    }
+
+    .mute-btn:hover {
+      border-color: var(--accent-cyan);
+      background: rgba(56, 189, 248, 0.18);
+    }
+
+    .mute-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* ==================== LIVE GAUGES ROW ==================== */
+    .gauges-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .gauge-card {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .gauge-card.in-green {
+      border-color: rgba(52, 211, 153, 0.65);
+      box-shadow: 0 0 16px rgba(52, 211, 153, 0.18);
+    }
+
+    .gauge-card.in-danger {
+      border-color: rgba(251, 113, 133, 0.7);
+      box-shadow: 0 0 16px rgba(251, 113, 133, 0.22);
+    }
+
+    .gauge-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .gauge-title {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      text-transform: uppercase;
+    }
+
+    .gauge-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-cyan);
+      box-shadow: 0 0 8px currentColor;
+    }
+
+    .gauge-readout {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .gauge-track {
+      position: relative;
+      height: 14px;
+      border-radius: 7px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      overflow: hidden;
+    }
+
+    /* Green target zone highlight (65% to 100%) */
+    .gauge-target-zone {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 65%;
+      right: 0;
+      background: repeating-linear-gradient(
+        -45deg,
+        rgba(52, 211, 153, 0.16),
+        rgba(52, 211, 153, 0.16) 6px,
+        rgba(52, 211, 153, 0.26) 6px,
+        rgba(52, 211, 153, 0.26) 12px
+      );
+      border-left: 2px solid rgba(52, 211, 153, 0.85);
+      z-index: 1;
+    }
+
+    .gauge-fill {
+      position: relative;
+      z-index: 2;
+      height: 100%;
+      width: 50%;
+      border-radius: 6px;
+      transition: width 0.12s linear, background-color 0.2s;
+      background: linear-gradient(90deg, #0ea5e9, #38bdf8);
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
+    }
+
+    .gauge-fill.green {
+      background: linear-gradient(90deg, #10b981, #34d399);
+      box-shadow: 0 0 12px rgba(52, 211, 153, 0.65);
+    }
+
+    .gauge-fill.amber {
+      background: linear-gradient(90deg, #d97706, #fbbf24);
+      box-shadow: 0 0 10px rgba(251, 191, 36, 0.5);
+    }
+
+    .gauge-fill.rose {
+      background: linear-gradient(90deg, #e11d48, #fb7185);
+      box-shadow: 0 0 12px rgba(251, 113, 133, 0.65);
+    }
+
+    .status-pill-card {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 6px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      min-width: 136px;
+      backdrop-filter: blur(8px);
+      text-align: center;
+    }
+
+    .status-badge {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--accent-cyan);
+    }
+
+    .status-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .status-pill-card.green-lock {
+      border-color: rgba(52, 211, 153, 0.75);
+      background: rgba(6, 78, 59, 0.68);
+    }
+    .status-pill-card.green-lock .status-badge { color: var(--accent-emerald); }
+
+    .status-pill-card.drowsy-alert {
+      border-color: rgba(251, 113, 133, 0.8);
+      background: rgba(136, 19, 55, 0.62);
+    }
+    .status-pill-card.drowsy-alert .status-badge { color: var(--accent-rose); }
+
+    /* ==================== CENTER CALLOUT / HECKLER ==================== */
+    #center-stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      padding: 6px 0;
+      min-height: 0;
+    }
+
+    #segment-banner {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(129, 140, 248, 0.55);
+      border-radius: 999px;
+      padding: 6px 18px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #e0e7ff;
+      letter-spacing: 0.04em;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+      transition: opacity 0.25s, transform 0.25s;
+      pointer-events: none;
+    }
+
+    #heckler-modal {
+      width: min(560px, 94vw);
+      background: rgba(15, 23, 42, 0.96);
+      border: 2px solid var(--accent-amber);
+      border-radius: 14px;
+      padding: 14px 16px;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.78), 0 0 28px rgba(251, 191, 36, 0.22);
+      backdrop-filter: blur(10px);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      animation: popIn 0.2s ease-out;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .heckler-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .heckler-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(251, 191, 36, 0.18);
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      color: var(--accent-amber);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 3px 9px;
+      border-radius: 6px;
+    }
+
+    .heckler-timer-text {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      color: var(--accent-amber);
+      font-weight: 700;
+    }
+
+    .heckler-timer-bar {
+      height: 5px;
+      border-radius: 3px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+
+    .heckler-timer-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #f59e0b, #fbbf24);
+      transition: width 0.08s linear;
+    }
+
+    .heckler-question {
+      font-size: 16px;
+      font-weight: 700;
+      color: #fff;
+      line-height: 1.3;
+    }
+
+    .heckler-choices {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .heckler-choice-btn {
+      width: 100%;
+      min-height: 44px;
+      text-align: left;
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.32);
+      border-radius: 9px;
+      padding: 9px 12px;
+      color: var(--text-primary);
+      font-family: var(--font-ui);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: border-color 0.15s, background 0.15s, transform 0.1s;
+    }
+
+    .heckler-choice-btn:hover {
+      border-color: var(--accent-cyan);
+      background: rgba(56, 189, 248, 0.18);
+    }
+
+    .heckler-choice-btn:active {
+      transform: scale(0.99);
+    }
+
+    .choice-key {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      background: rgba(56, 189, 248, 0.2);
+      color: var(--accent-cyan);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 5px;
+      padding: 2px 7px;
+      flex-shrink: 0;
+    }
+
+    /* ==================== BOTTOM CONSOLE DECK ==================== */
+    #console-deck {
+      width: 100%;
+      max-width: 1280px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    .dial-module {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 9px 10px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.48);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .dial-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .dial-title {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent-cyan);
+    }
+
+    .dial-signal {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: rgba(148, 163, 184, 0.14);
+      color: var(--text-muted);
+    }
+
+    .dial-signal.good {
+      background: rgba(52, 211, 153, 0.18);
+      color: var(--accent-emerald);
+    }
+    .dial-signal.warn {
+      background: rgba(251, 191, 36, 0.18);
+      color: var(--accent-amber);
+    }
+    .dial-signal.bad {
+      background: rgba(251, 113, 133, 0.18);
+      color: var(--accent-rose);
+    }
+
+    .dial-options {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .dial-btn {
+      width: 100%;
+      min-height: 36px;
+      border-radius: 7px;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      background: rgba(30, 41, 59, 0.72);
+      color: #cbd5e1;
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 9px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      transition: all 0.14s ease;
+      text-align: left;
+    }
+
+    .dial-btn:hover {
+      border-color: rgba(56, 189, 248, 0.65);
+      color: #fff;
+      background: rgba(51, 65, 85, 0.9);
+    }
+
+    .dial-btn.active {
+      background: linear-gradient(90deg, rgba(14, 165, 233, 0.28), rgba(99, 102, 241, 0.28));
+      border-color: var(--accent-cyan);
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.28);
+    }
+
+    .dial-led {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: rgba(148, 163, 184, 0.35);
+      flex-shrink: 0;
+    }
+
+    .dial-btn.active .dial-led {
+      background: var(--accent-cyan);
+      box-shadow: 0 0 8px var(--accent-cyan);
+    }
+
+    /* ==================== FULL-SCREEN MODALS (TITLE / UPGRADE / SUMMARY) ==================== */
+    .screen-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: radial-gradient(circle at 50% 40%, rgba(15, 23, 42, 0.45), rgba(9, 14, 26, 0.84));
+      pointer-events: auto;
+    }
+
+    .stage-card {
+      width: min(680px, 95vw);
+      max-height: 92dvh;
+      overflow-y: auto;
+      background: rgba(15, 23, 42, 0.93);
+      border: 1px solid var(--panel-border-strong);
+      border-radius: 18px;
+      padding: 24px 26px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72), 0 0 36px rgba(56, 189, 248, 0.14);
+      backdrop-filter: blur(12px);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .title-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      align-self: flex-start;
+      background: rgba(56, 189, 248, 0.15);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: var(--accent-cyan);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      letter-spacing: 0.06em;
+    }
+
+    .title-heading {
+      font-size: clamp(32px, 5vw, 48px);
+      font-weight: 700;
+      line-height: 1.05;
+      letter-spacing: 0.02em;
+      background: linear-gradient(90deg, #f8fafc 0%, #38bdf8 60%, #818cf8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .title-sub {
+      font-size: 15px;
+      color: #cbd5e1;
+      line-height: 1.45;
+    }
+
+    .room-preview-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .room-preview-chip {
+      background: rgba(30, 41, 59, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .room-preview-chip strong {
+      font-size: 13px;
+      color: #f8fafc;
+    }
+
+    .room-preview-chip span {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.3;
+    }
+
+    .primary-cta {
+      align-self: stretch;
+      min-height: 52px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(90deg, #0284c7, #6366f1);
+      color: #ffffff;
+      font-family: var(--font-ui);
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(56, 189, 248, 0.35);
+      transition: transform 0.12s, filter 0.15s, box-shadow 0.15s;
+    }
+
+    .primary-cta:hover {
+      filter: brightness(1.1);
+      box-shadow: 0 10px 28px rgba(56, 189, 248, 0.48);
+    }
+
+    .primary-cta:active {
+      transform: scale(0.985);
+    }
+
+    .highscore-note {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--accent-emerald);
+      text-align: center;
+    }
+
+    /* Upgrade / Between-Round Cards */
+    .round-stats-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .stat-tile {
+      background: rgba(30, 41, 59, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 10px;
+      padding: 9px 10px;
+      text-align: center;
+    }
+
+    .stat-tile-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .stat-tile-val {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 700;
+      margin-top: 2px;
+      color: var(--text-primary);
+    }
+
+    .upgrade-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .upgrade-card {
+      background: rgba(30, 41, 59, 0.84);
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .upgrade-card.owned {
+      border-color: rgba(52, 211, 153, 0.65);
+      background: rgba(6, 78, 59, 0.35);
+    }
+
+    .upgrade-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .upgrade-desc {
+      font-size: 12px;
+      color: #cbd5e1;
+      line-height: 1.35;
+      margin-top: 4px;
+    }
+
+    .upgrade-buy-btn {
+      min-height: 40px;
+      border-radius: 8px;
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      background: rgba(56, 189, 248, 0.18);
+      color: #e0f2fe;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.14s;
+    }
+
+    .upgrade-buy-btn:hover:not(:disabled) {
+      background: rgba(56, 189, 248, 0.34);
+    }
+
+    .upgrade-buy-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .next-room-brief {
+      background: rgba(99, 102, 241, 0.14);
+      border: 1px solid rgba(129, 140, 248, 0.4);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      color: #e0e7ff;
+      line-height: 1.35;
+    }
+
+    /* End of Tour Summary */
+    .summary-rooms-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .summary-room-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(30, 41, 59, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 10px;
+      padding: 10px 14px;
+    }
+
+    .summary-grade {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--accent-emerald);
+      width: 34px;
+      text-align: center;
+    }
+
+    /* ==================== RESPONSIVE MOBILE / NARROW VIEWPORTS ==================== */
+    @media (max-width: 860px) {
+      #console-deck {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 6px;
+      }
+      .dial-module {
+        padding: 6px 8px;
+        gap: 4px;
+      }
+      .dial-options {
+        flex-direction: row;
+        gap: 4px;
+      }
+      .dial-btn {
+        min-height: 40px;
+        padding: 4px 6px;
+        font-size: 11px;
+        justify-content: center;
+        text-align: center;
+      }
+      .dial-led {
+        display: none;
+      }
+      .gauges-row {
+        grid-template-columns: 1fr 1fr;
+      }
+      .status-pill-card {
+        display: none;
+      }
+      .room-preview-grid,
+      .upgrade-grid {
+        grid-template-columns: 1fr;
+      }
+      .round-stats-bar {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-height: 460px) {
+      /* Compact landscape phone (844x390) */
+      #ui-overlay {
+        padding: 6px 10px;
+      }
+      .hud-header-row {
+        padding: 4px 10px;
+      }
+      .room-name { font-size: 14px; }
+      .metric-val { font-size: 14px; }
+      .gauge-card { padding: 4px 8px; gap: 3px; }
+      .gauge-top { font-size: 11px; }
+      .gauge-track { height: 10px; }
+      #console-deck {
+        grid-template-columns: repeat(4, 1fr);
+        gap: 6px;
+      }
+      .dial-module {
+        padding: 5px 6px;
+        gap: 3px;
+      }
+      .dial-title { font-size: 10px; }
+      .dial-options {
+        flex-direction: column;
+        gap: 3px;
+      }
+      .dial-btn {
+        min-height: 26px;
+        padding: 2px 6px;
+        font-size: 11px;
+      }
+      .stage-card {
+        padding: 14px 18px;
+        gap: 10px;
+      }
+      .title-heading { font-size: 28px; }
+      .room-preview-grid { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+      .upgrade-grid { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+      .round-stats-bar { grid-template-columns: repeat(4, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-overlay">
+    <!-- TOP HUD -->
+    <div id="hud-top" class="hidden">
+      <div class="hud-header-row interactive">
+        <div class="room-identity">
+          <span id="hud-room-pill" class="room-pill">ROOM 1/3</span>
+          <div class="room-titles">
+            <div id="hud-room-name" class="room-name">Technical Engineering Panel</div>
+            <div id="hud-room-segment" class="room-segment">Segment 1/4 · Opening Hook</div>
+          </div>
+        </div>
+        <div class="hud-metrics">
+          <div class="metric-box">
+            <span class="metric-label">Time</span>
+            <span id="hud-timer" class="metric-val cyan">00:40</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">Streak</span>
+            <span id="hud-streak" class="metric-val green">1.0×</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">Score</span>
+            <span id="hud-score" class="metric-val">0</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">Points</span>
+            <span id="hud-pp" class="metric-val amber">0 PP</span>
+          </div>
+          <button id="btn-mute" class="mute-btn" type="button" title="Toggle Audio (M)" aria-label="Toggle Audio">🔊</button>
+        </div>
+      </div>
+
+      <div class="gauges-row">
+        <div id="card-engagement" class="gauge-card">
+          <div class="gauge-top">
+            <span class="gauge-title"><span class="gauge-dot" style="background:#38bdf8;color:#38bdf8;"></span> Engagement</span>
+            <span class="gauge-readout"><span id="val-engagement">60%</span><span id="delta-engagement"></span></span>
+          </div>
+          <div class="gauge-track">
+            <div class="gauge-target-zone"></div>
+            <div id="fill-engagement" class="gauge-fill"></div>
+          </div>
+        </div>
+
+        <div id="card-comprehension" class="gauge-card">
+          <div class="gauge-top">
+            <span class="gauge-title"><span class="gauge-dot" style="background:#818cf8;color:#818cf8;"></span> Comprehension</span>
+            <span class="gauge-readout"><span id="val-comprehension">60%</span><span id="delta-comprehension"></span></span>
+          </div>
+          <div class="gauge-track">
+            <div class="gauge-target-zone"></div>
+            <div id="fill-comprehension" class="gauge-fill"></div>
+          </div>
+        </div>
+
+        <div id="card-status-pill" class="status-pill-card">
+          <div id="status-badge" class="status-badge">CALIBRATING</div>
+          <div id="status-sub" class="status-sub">Keep both ≥ 65%</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CENTER STAGE CALLOUTS & HECKLER MODAL -->
+    <div id="center-stage">
+      <div id="segment-banner" class="hidden">SHIFTING TO DATA DEEP-DIVE</div>
+
+      <div id="heckler-modal" class="interactive hidden" role="dialog" aria-label="Audience Curveball">
+        <div class="heckler-header">
+          <span class="heckler-tag">⚡ AUDIENCE CURVEBALL</span>
+          <span id="heckler-timer-text" class="heckler-timer-text">8.0s</span>
+        </div>
+        <div class="heckler-timer-bar">
+          <div id="heckler-timer-fill" class="heckler-timer-fill"></div>
+        </div>
+        <div id="heckler-question" class="heckler-question"></div>
+        <div id="heckler-choices" class="heckler-choices"></div>
+      </div>
+    </div>
+
+    <!-- BOTTOM CONSOLE DECK -->
+    <div id="console-deck" class="interactive hidden"></div>
+  </div>
+
+  <!-- TITLE SCREEN MODAL -->
+  <div id="title-modal" class="screen-modal-backdrop">
+    <div class="stage-card">
+      <span class="title-eyebrow">KEYNOTE CONSOLE · PROJECT: URBAN MICRO-GRID STORAGE</span>
+      <h1 class="title-heading">TAILOR THE TALK</h1>
+      <p class="title-sub">
+        Adapt one breakthrough energy research talk for three very different rooms.
+        Swap <strong>Jargon</strong>, <strong>Signposts</strong>, <strong>Hooks</strong>, and <strong>Evidence</strong> in real time
+        to keep both <strong>Engagement</strong> and <strong>Comprehension</strong> locked in the green zone—before sleepy rows nod off!
+      </p>
+      <div class="room-preview-grid">
+        <div class="room-preview-chip">
+          <strong>1. Engineering Panel</strong>
+          <span>Craves high jargon, benchmarks &amp; structured signposts.</span>
+        </div>
+        <div class="room-preview-chip">
+          <strong>2. City Budget Council</strong>
+          <span>Wants clear ROI, plain roadmaps &amp; balanced language.</span>
+        </div>
+        <div class="room-preview-chip">
+          <strong>3. High-School Assembly</strong>
+          <span>Loves live demos, analogies, low jargon &amp; real-world impact.</span>
+        </div>
+      </div>
+      <button id="btn-start-keynote" class="primary-cta" type="button">Start Keynote</button>
+      <div id="title-highscore" class="highscore-note"></div>
+    </div>
+  </div>
+
+  <!-- BETWEEN-ROUND GREENROOM / UPGRADE MODAL -->
+  <div id="upgrade-modal" class="screen-modal-backdrop hidden">
+    <div class="stage-card">
+      <span id="upgrade-eyebrow" class="title-eyebrow">ROOM 1 COMPLETE · GREENROOM PREP</span>
+      <h2 id="upgrade-heading" class="title-heading" style="font-size: 30px;">TECHNICAL PANEL WRAPPED</h2>
+      <div id="upgrade-stats-bar" class="round-stats-bar"></div>
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <strong style="font-size:14px;letter-spacing:0.05em;text-transform:uppercase;color:#38bdf8;">Stage Upgrades</strong>
+          <span id="upgrade-pp-balance" style="font-family:var(--font-mono);font-size:14px;color:#fbbf24;font-weight:700;">0 PP Available</span>
+        </div>
+        <div id="upgrade-grid" class="upgrade-grid"></div>
+      </div>
+      <div id="next-room-brief" class="next-room-brief"></div>
+      <button id="btn-next-room" class="primary-cta" type="button">Take Stage: Next Room →</button>
+    </div>
+  </div>
+
+  <!-- END-OF-TOUR SUMMARY MODAL -->
+  <div id="summary-modal" class="screen-modal-backdrop hidden">
+    <div class="stage-card">
+      <span class="title-eyebrow">KEYNOTE TOUR COMPLETE</span>
+      <h2 id="summary-heading" class="title-heading" style="font-size: 34px;">TOUR RANK: A</h2>
+      <div id="summary-stats-bar" class="round-stats-bar"></div>
+      <div id="summary-rooms-list" class="summary-rooms-list"></div>
+      <div id="summary-highscore-note" class="highscore-note"></div>
+      <button id="btn-play-again" class="primary-cta" type="button">New Keynote Tour</button>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

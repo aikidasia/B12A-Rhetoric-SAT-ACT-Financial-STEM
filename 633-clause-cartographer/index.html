@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Clause Cartographer — Syntax Tree Blueprint</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <canvas id="drafting-canvas" aria-hidden="true"></canvas>
+
+  <div id="ui-root">
+    <!-- Top HUD Bar (visible during playing) -->
+    <header id="hud-bar" class="hud-bar hidden" role="banner">
+      <div class="hud-left">
+        <div class="hud-badge blueprint-id" id="hud-level-badge">BLUEPRINT 1 / 6</div>
+        <div class="hud-title" id="hud-level-title">The Maritime Ledger</div>
+      </div>
+
+      <nav class="phase-stepper" id="phase-stepper" aria-label="Dissection Phases">
+        <div class="phase-step active" data-phase="strip">
+          <span class="phase-num">1</span>
+          <span class="phase-label">Strip Modifiers</span>
+        </div>
+        <span class="phase-arrow" aria-hidden="true">›</span>
+        <div class="phase-step" data-phase="repair">
+          <span class="phase-num">2</span>
+          <span class="phase-label">Repair Agreement</span>
+        </div>
+        <span class="phase-arrow" aria-hidden="true">›</span>
+        <div class="phase-step" data-phase="paraphrase">
+          <span class="phase-num">3</span>
+          <span class="phase-label">Paraphrase</span>
+        </div>
+      </nav>
+
+      <div class="hud-right">
+        <div class="hud-stat" title="Cartography Score">
+          <span class="stat-label">SCORE</span>
+          <span class="stat-value" id="hud-score">0</span>
+        </div>
+        <div class="hud-stat" title="Diagnostic Accuracy">
+          <span class="stat-label">ACC</span>
+          <span class="stat-value" id="hud-accuracy">100%</span>
+        </div>
+        <button type="button" class="hud-btn" id="btn-hint" title="Reveal X-Ray Hint (H)">
+          <span class="btn-icon">◎</span>
+          <span class="btn-text">Hint</span>
+        </button>
+        <button type="button" class="hud-btn icon-only" id="btn-mute" title="Toggle Audio (M)" aria-label="Toggle Audio">
+          <span id="mute-icon">♪</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Play Stage -->
+    <main id="play-stage" class="play-stage hidden">
+      <!-- Contextual Phase Instruction & Feedback Banner -->
+      <div class="stage-banner" id="stage-banner">
+        <div class="banner-left">
+          <span class="banner-tag" id="banner-tag">PHASE 1 // X-RAY STRIP</span>
+          <span class="banner-text" id="banner-text">Select or drag modifying clauses into their matching classification slots to isolate the Core Spine.</span>
+        </div>
+        <div class="precision-meter-wrap hidden" id="precision-meter-wrap">
+          <span class="precision-label">PRECISION</span>
+          <div class="precision-track">
+            <div class="precision-fill" id="precision-fill"></div>
+          </div>
+          <span class="precision-val" id="precision-val">+200</span>
+        </div>
+      </div>
+
+      <!-- Core Sentence Truss Container -->
+      <section class="truss-board" id="truss-board" aria-label="Sentence Syntax Truss">
+        <div class="truss-header">
+          <span class="truss-meta" id="truss-source">SOURCE // 1847 CUSTOMS ARCHIVE</span>
+          <span class="truss-status" id="truss-status">4 MODIFIERS REMAINING</span>
+        </div>
+        <div class="sentence-flow" id="sentence-flow"></div>
+        <div class="rule-callout hidden" id="rule-callout"></div>
+        <div class="ink-stamp hidden" id="ink-stamp" aria-hidden="true">
+          <div class="ink-stamp-inner">
+            <span class="ink-stamp-title">DECODED</span>
+            <span class="ink-stamp-sub" id="ink-stamp-sub">ARCHIVE 01 // VERIFIED</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Phase 1: Classification Slots Dock -->
+      <section class="slots-dock" id="slots-dock" aria-label="Clause Classification Slots">
+        <button type="button" class="clause-slot slot-participial" data-slot="participial">
+          <div class="slot-head">
+            <span class="slot-dot"></span>
+            <span class="slot-name">Participial</span>
+            <span class="slot-key">1</span>
+          </div>
+          <div class="slot-desc">-ing / -ed modifier phrase</div>
+          <div class="slot-items" data-slot-items="participial"></div>
+        </button>
+
+        <button type="button" class="clause-slot slot-absolute" data-slot="absolute">
+          <div class="slot-head">
+            <span class="slot-dot"></span>
+            <span class="slot-name">Absolute</span>
+            <span class="slot-key">2</span>
+          </div>
+          <div class="slot-desc">Noun + participle clause-wide</div>
+          <div class="slot-items" data-slot-items="absolute"></div>
+        </button>
+
+        <button type="button" class="clause-slot slot-appositive" data-slot="appositive">
+          <div class="slot-head">
+            <span class="slot-dot"></span>
+            <span class="slot-name">Appositive</span>
+            <span class="slot-key">3</span>
+          </div>
+          <div class="slot-desc">Renames an adjacent noun</div>
+          <div class="slot-items" data-slot-items="appositive"></div>
+        </button>
+
+        <button type="button" class="clause-slot slot-subordinate" data-slot="subordinate">
+          <div class="slot-head">
+            <span class="slot-dot"></span>
+            <span class="slot-name">Subordinate</span>
+            <span class="slot-key">4</span>
+          </div>
+          <div class="slot-desc">Dependent clause (S + V)</div>
+          <div class="slot-items" data-slot-items="subordinate"></div>
+        </button>
+      </section>
+
+      <!-- Phase 2: Repair Options Panel -->
+      <section class="repair-panel hidden" id="repair-panel" aria-label="Agreement Repair Console">
+        <div class="repair-prompt" id="repair-prompt">Select the grammatically accurate form for the pulsing clause node:</div>
+        <div class="repair-options" id="repair-options"></div>
+      </section>
+
+      <!-- Phase 3: Modern Paraphrase Panel -->
+      <section class="paraphrase-panel hidden" id="paraphrase-panel" aria-label="Modern English Paraphrase">
+        <div class="paraphrase-header">SELECT THE CRYSTAL-CLEAR MODERN ENGLISH PARAPHRASE</div>
+        <div class="paraphrase-grid" id="paraphrase-grid"></div>
+      </section>
+
+      <!-- Stamp Verified Action Footer -->
+      <div class="verified-bar hidden" id="verified-bar">
+        <div class="verified-info">
+          <span class="verified-badge">BLUEPRINT VERIFIED</span>
+          <span class="verified-summary" id="verified-summary"></span>
+        </div>
+        <button type="button" class="primary-btn" id="btn-next-level">Next Blueprint →</button>
+      </div>
+    </main>
+
+    <!-- Floating Drag Ghost (for pointer drag-and-drop) -->
+    <div id="drag-ghost" class="drag-ghost hidden" aria-hidden="true"></div>
+
+    <!-- Title Overlay (sits over live animated drafting-board canvas) -->
+    <section id="title-overlay" class="overlay-screen" role="dialog" aria-label="Clause Cartographer Title Screen">
+      <div class="title-card">
+        <div class="title-kicker">SYNTAX BLUEPRINT LAB // G9–G12 PROSE</div>
+        <h1 class="game-title">Clause Cartographer</h1>
+        <p class="title-tagline">Strip nested modifiers to expose the core spine, repair long-span agreement errors, and stamp crystal-clear modern prose.</p>
+
+        <div class="title-legend" aria-label="Clause Color Legend">
+          <span class="legend-pill leg-spine">Core Spine</span>
+          <span class="legend-pill leg-participial">Participial</span>
+          <span class="legend-pill leg-absolute">Absolute</span>
+          <span class="legend-pill leg-appositive">Appositive</span>
+          <span class="legend-pill leg-subordinate">Subordinate</span>
+        </div>
+
+        <div class="title-actions">
+          <button type="button" class="primary-btn start-btn" id="btn-start">Start Cartography</button>
+          <button type="button" class="secondary-btn hidden" id="btn-continue">Continue Blueprint</button>
+        </div>
+
+        <div class="title-meta" id="title-best-score">6 ARCHIVAL BLUEPRINTS // DRAFTING TABLE READY</div>
+      </div>
+    </section>
+
+    <!-- Game Over / Complete Summary Overlay -->
+    <section id="complete-overlay" class="overlay-screen hidden" role="dialog" aria-label="Cartography Complete">
+      <div class="title-card complete-card">
+        <div class="title-kicker">ARCHIVE DECODED // MASTER CARTOGRAPHER</div>
+        <h2 class="game-title complete-title">All Blueprints Verified</h2>
+        <p class="title-tagline">Every 19th-century and academic specimen has been stripped, repaired, and translated into modern English.</p>
+
+        <div class="summary-stats">
+          <div class="summary-stat">
+            <span class="summary-label">FINAL SCORE</span>
+            <span class="summary-val" id="final-score">0</span>
+          </div>
+          <div class="summary-stat">
+            <span class="summary-label">ACCURACY</span>
+            <span class="summary-val" id="final-accuracy">100%</span>
+          </div>
+          <div class="summary-stat">
+            <span class="summary-label">BEST SCORE</span>
+            <span class="summary-val" id="final-best">0</span>
+          </div>
+        </div>
+
+        <div class="title-actions">
+          <button type="button" class="primary-btn start-btn" id="btn-replay">Chart Again</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
