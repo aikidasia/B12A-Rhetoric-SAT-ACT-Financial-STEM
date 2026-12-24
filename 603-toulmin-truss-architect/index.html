@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Toulmin Truss Architect</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <canvas id="truss-canvas" aria-label="Blueprint Structural Truss Canvas"></canvas>
+
+    <!-- Diegetic HUD & Interactive Blueprint Overlay -->
+    <div id="game-ui" class="ui-layer hidden">
+      <!-- Top Drafting Bar -->
+      <header class="top-bar">
+        <div class="top-left">
+          <div class="brand-chip">
+            <span class="brand-dot"></span>
+            <span id="case-code" class="mono-text">CASE 01 // MUN-402</span>
+          </div>
+          <div id="case-progress" class="case-pips" aria-label="Case Progress"></div>
+        </div>
+        <div class="top-center">
+          <div id="phase-guide" class="phase-pill">STEP 1: DRAG GROUNDS &amp; CLAIM BEAMS</div>
+        </div>
+        <div class="top-right">
+          <div class="stat-chip">
+            <span class="stat-label">SCORE</span>
+            <span id="score-val" class="stat-val mono-text">0</span>
+          </div>
+          <div class="stat-chip">
+            <span class="stat-label">INTEGRITY</span>
+            <span id="integrity-val" class="stat-val mono-text">100%</span>
+          </div>
+          <button id="btn-help" class="icon-btn" type="button" title="Toulmin Reference Guide" aria-label="Toulmin Reference Guide">?</button>
+          <button id="btn-mute" class="icon-btn icon-btn-wide" type="button" title="Toggle Audio (M)" aria-label="Toggle Audio">SFX</button>
+        </div>
+      </header>
+
+      <!-- Case Brief & Rebuttal Stress Load Strip -->
+      <section class="docket-strip">
+        <div class="docket-card brief-card">
+          <div class="card-kicker">POLICY DOCKET</div>
+          <div id="case-title" class="docket-title">Urban Transit Corridor Zoning</div>
+          <p id="case-brief" class="docket-body"></p>
+        </div>
+        <div class="docket-card rebuttal-card" id="rebuttal-box">
+          <div class="card-kicker rebuttal-kicker">
+            <span class="alert-dot"></span> ADVERSE PRECEDENT (REBUTTAL LOAD)
+          </div>
+          <p id="rebuttal-text" class="docket-body"></p>
+        </div>
+      </section>
+
+      <!-- Center Blueprint Truss Interactive Drop Zones -->
+      <main id="truss-stage" class="truss-stage">
+        <div class="truss-slot slot-grounds" data-slot="grounds" id="slot-grounds">
+          <div class="slot-header">
+            <span class="slot-tag">GROUNDS</span>
+            <span class="slot-sub">Evidence / Data Beam</span>
+          </div>
+          <div class="slot-body" id="slot-grounds-body">Drop Grounds beam here</div>
+        </div>
+
+        <div class="truss-slot slot-warrant locked" data-slot="warrant" id="slot-warrant">
+          <div class="slot-header">
+            <span class="slot-tag">WARRANT</span>
+            <span class="slot-sub">Assumption Keystone</span>
+          </div>
+          <div class="slot-body" id="slot-warrant-body">Place Grounds &amp; Claim first</div>
+        </div>
+
+        <div class="truss-slot slot-claim" data-slot="claim" id="slot-claim">
+          <div class="slot-header">
+            <span class="slot-tag">CLAIM</span>
+            <span class="slot-sub">Policy Conclusion Beam</span>
+          </div>
+          <div class="slot-body" id="slot-claim-body">Drop Claim beam here</div>
+        </div>
+
+        <div class="truss-slot slot-backing locked" data-slot="backing" id="slot-backing">
+          <div class="slot-header">
+            <span class="slot-tag">BACKING</span>
+            <span class="slot-sub">Statutory / Empirical Support</span>
+          </div>
+          <div class="slot-body" id="slot-backing-body">Unlock Warrant first</div>
+        </div>
+
+        <div class="truss-slot slot-qualifier locked" data-slot="qualifier" id="slot-qualifier">
+          <div class="slot-header">
+            <span class="slot-tag">QUALIFIER</span>
+            <span class="slot-sub">Precision Scope Clamp</span>
+          </div>
+          <div class="slot-body" id="slot-qualifier-body">Unlock Warrant first</div>
+        </div>
+
+        <!-- Inline Diagnostic Feedback Banner (Fracture / Hint) -->
+        <div id="feedback-banner" class="feedback-banner hidden" role="status" aria-live="polite">
+          <div class="feedback-title" id="feedback-title">STRUCTURAL FRACTURE DETECTED</div>
+          <div class="feedback-text" id="feedback-text"></div>
+          <button id="btn-dismiss-feedback" class="mini-btn" type="button">ADJUST TRUSS</button>
+        </div>
+      </main>
+
+      <!-- Bottom Parts Tray & Stress Test Actuator -->
+      <footer class="parts-dock">
+        <div class="dock-header">
+          <div class="dock-title-wrap">
+            <span id="tray-label" class="dock-label">BEAM TRAY — DRAG OR TAP TO PLACE</span>
+            <span id="tray-hint" class="dock-hint">Match evidence to Grounds and policy conclusion to Claim</span>
+          </div>
+          <div class="dock-actions">
+            <button id="btn-clear-case" class="sec-btn" type="button">RESET BEAMS</button>
+            <button id="btn-stress-test" class="primary-btn" type="button" disabled>RUN SCRUTINY TEST</button>
+          </div>
+        </div>
+        <div id="parts-tray" class="parts-tray"></div>
+      </footer>
+    </div>
+
+    <!-- Floating Drag Ghost -->
+    <div id="drag-ghost" class="drag-ghost hidden"></div>
+
+    <!-- Title Overlay (Over Live Animated Blueprint Canvas) -->
+    <div id="title-overlay" class="modal-backdrop">
+      <div class="title-panel">
+        <div class="title-emblem-row">
+          <img src="assets/sprites/keystone_emblem.png" alt="Warrant Keystone Emblem" class="title-emblem">
+          <div class="title-meta">
+            <div class="blueprint-stamp">LEGAL-POLICY STRUCTURAL STUDIO // ELA G10–12</div>
+            <h1 class="game-title">TOULMIN TRUSS ARCHITECT</h1>
+          </div>
+        </div>
+        <p class="title-desc">
+          Assemble airtight legal-policy arguments on the drafting table. Anchor <strong>Grounds</strong> and <strong>Claim</strong> beams, uncover the hidden <strong>Warrant</strong> keystone, and reinforce with <strong>Backing</strong> and a precise <strong>Qualifier</strong> before running the live <strong>Rebuttal</strong> stress test.
+        </p>
+        <div class="title-legend">
+          <div class="legend-item"><span class="dot dot-cyan"></span>Grounds &amp; Claim Beams</div>
+          <div class="legend-item"><span class="dot dot-gold"></span>Warrant Keystone</div>
+          <div class="legend-item"><span class="dot dot-teal"></span>Backing &amp; Qualifier</div>
+          <div class="legend-item"><span class="dot dot-red"></span>Rebuttal Stress Load</div>
+        </div>
+        <div class="title-cta-row">
+          <button id="btn-start" class="start-btn" type="button">START DRAFTING</button>
+          <button id="btn-continue" class="sec-btn hidden" type="button">CONTINUE DOCKET</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Case Codified Modal -->
+    <div id="codified-modal" class="modal-backdrop hidden">
+      <div class="codified-panel">
+        <img src="assets/sprites/codification_seal.png" alt="Precedent Codification Seal" class="codified-seal-img">
+        <div class="blueprint-stamp gold-stamp">TRUSS HELD UNDER SCRUTINY</div>
+        <h2 id="codified-title" class="modal-heading">PRECEDENT CODIFIED</h2>
+        <p id="codified-summary" class="modal-copy"></p>
+        <div class="codified-stats">
+          <div class="stat-pill"><span class="stat-label">CASE SCORE</span><strong id="codified-score" class="mono-text">+250</strong></div>
+          <div class="stat-pill"><span class="stat-label">STANDARDS LOCKED</span><strong id="codified-count" class="mono-text">1 / 5</strong></div>
+        </div>
+        <button id="btn-next-case" class="start-btn" type="button">NEXT POLICY CASE</button>
+      </div>
+    </div>
+
+    <!-- Final Precedent Codification Ledger Modal -->
+    <div id="victory-modal" class="modal-backdrop hidden">
+      <div class="codified-panel victory-panel">
+        <img src="assets/sprites/codification_seal.png" alt="Master Precedent Seal" class="codified-seal-img">
+        <div class="blueprint-stamp gold-stamp">ALL 5 ENGINEERING STANDARDS CODIFIED</div>
+        <h2 class="modal-heading">PRECEDENT CODIFICATION COMPLETE</h2>
+        <p class="modal-copy">
+          Your legal-policy architecture desk withstood every adverse precedent. All five Toulmin trusses are now permanent drafting standards.
+        </p>
+        <div id="codified-ledger" class="ledger-list"></div>
+        <div class="codified-stats">
+          <div class="stat-pill"><span class="stat-label">FINAL SCORE</span><strong id="final-score" class="mono-text">1250</strong></div>
+          <div class="stat-pill"><span class="stat-label">AVG INTEGRITY</span><strong id="final-integrity" class="mono-text">100%</strong></div>
+        </div>
+        <button id="btn-replay" class="start-btn" type="button">NEW ARCHITECTURE DOCKET</button>
+      </div>
+    </div>
+
+    <!-- Quick Reference Modal -->
+    <div id="help-modal" class="modal-backdrop hidden">
+      <div class="codified-panel help-panel">
+        <div class="blueprint-stamp">ARCHITECT'S FIELD MANUAL</div>
+        <h2 class="modal-heading">THE SIX TOULMIN ELEMENTS</h2>
+        <div class="help-grid">
+          <div class="help-row"><strong>GROUNDS</strong><span>Concrete evidence, data, or verified facts supporting the policy.</span></div>
+          <div class="help-row"><strong>CLAIM</strong><span>The policy conclusion or action you are arguing to enact.</span></div>
+          <div class="help-row"><strong>WARRANT</strong><span>The unstated logical principle bridging Grounds to Claim.</span></div>
+          <div class="help-row"><strong>BACKING</strong><span>Statutory, historical, or empirical proof validating the Warrant.</span></div>
+          <div class="help-row"><strong>QUALIFIER</strong><span>Scope limits (e.g. "in most urban districts") that prevent overreach.</span></div>
+          <div class="help-row"><strong>REBUTTAL</strong><span>Adverse precedent or edge-case counterexample testing the truss.</span></div>
+        </div>
+        <button id="btn-close-help" class="primary-btn" type="button">RETURN TO DESK</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

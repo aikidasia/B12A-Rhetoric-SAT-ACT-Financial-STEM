@@ -1,0 +1,849 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>The Concession Table</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --mahogany-deep: #1e110b;
+      --mahogany: #2e1911;
+      --mahogany-warm: #422417;
+      --brass: #c99d4b;
+      --brass-bright: #e7c47a;
+      --brass-dim: rgba(201, 157, 75, 0.35);
+      --parchment: #f5ebd6;
+      --parchment-deep: #e6d5b4;
+      --ink: #22160f;
+      --ink-muted: #5a4333;
+      --crimson: #a83333;
+      --crimson-soft: #d65c5c;
+      --amber: #c9862c;
+      --emerald: #2e7d52;
+      --emerald-bright: #4caf78;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--mahogany-deep);
+      font-family: 'Spectral', Georgia, serif;
+      color: var(--parchment);
+      user-select: none;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Full-viewport diegetic UI layer */
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+      z-index: 10;
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Top HUD Bar */
+    #top-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: nowrap;
+      width: 100%;
+    }
+
+    .hud-plate {
+      background: linear-gradient(180deg, rgba(42, 22, 14, 0.94), rgba(26, 13, 8, 0.96));
+      border: 1.5px solid var(--brass);
+      border-radius: 8px;
+      padding: 6px 12px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(231, 196, 122, 0.2);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .hud-round-badge {
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--brass-bright);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .hud-policy-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--parchment);
+      white-space: nowrap;
+    }
+
+    .hud-divider {
+      width: 1px;
+      height: 20px;
+      background: var(--brass-dim);
+    }
+
+    .consensus-meter-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .consensus-label {
+      font-size: 13px;
+      color: var(--parchment-deep);
+      white-space: nowrap;
+    }
+
+    .consensus-bar {
+      position: relative;
+      width: 118px;
+      height: 11px;
+      background: rgba(0, 0, 0, 0.55);
+      border: 1px solid rgba(201, 157, 75, 0.55);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .consensus-fill {
+      height: 100%;
+      width: 48%;
+      background: linear-gradient(90deg, var(--amber), var(--emerald-bright));
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .consensus-goal-tick {
+      position: absolute;
+      left: 70%;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #fff3d1;
+      box-shadow: 0 0 4px rgba(255, 243, 209, 0.9);
+    }
+
+    .consensus-value {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--brass-bright);
+      min-width: 38px;
+      text-align: right;
+    }
+
+    .credibility-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .seal-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 1.5px solid var(--brass);
+      background: radial-gradient(circle at 35% 35%, #d64545, #7d1919);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+      transition: opacity 0.3s, transform 0.3s, filter 0.3s;
+    }
+
+    .seal-dot.lost {
+      opacity: 0.25;
+      filter: grayscale(1);
+      transform: scale(0.8);
+    }
+
+    .icon-btn {
+      min-width: 40px;
+      min-height: 36px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1.5px solid var(--brass);
+      background: linear-gradient(180deg, #3c2216, #24120b);
+      color: var(--brass-bright);
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s, background 0.15s;
+    }
+
+    .icon-btn:hover, .icon-btn:focus-visible {
+      background: linear-gradient(180deg, #522e1d, #30180e);
+      outline: none;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Bottom Negotiation Desk (docked cleanly at bottom, leaving upper table visible) */
+    #desk-area {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    /* Stakeholder Objection Speech Plate */
+    #objection-plate {
+      background: linear-gradient(180deg, rgba(245, 235, 214, 0.97), rgba(232, 216, 185, 0.97));
+      color: var(--ink);
+      border: 2px solid var(--brass);
+      border-radius: 8px;
+      padding: 7px 14px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .objection-speaker {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #6e2418;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .objection-quote {
+      font-size: 15px;
+      line-height: 1.28;
+      color: var(--ink);
+      flex: 1;
+      font-style: italic;
+    }
+
+    /* Brief Desk Container */
+    #brief-desk {
+      background: linear-gradient(180deg, rgba(38, 20, 13, 0.95), rgba(22, 11, 7, 0.97));
+      border: 1.5px solid var(--brass);
+      border-radius: 10px;
+      padding: 8px 12px;
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(231, 196, 122, 0.22);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .card-columns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .card-column {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .col-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--brass-bright);
+      padding: 0 2px;
+    }
+
+    .col-hint {
+      font-size: 11px;
+      font-weight: 400;
+      color: rgba(245, 235, 214, 0.72);
+      letter-spacing: 0.02em;
+      text-transform: none;
+    }
+
+    .card-list {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .brief-card {
+      position: relative;
+      background: linear-gradient(180deg, #faf2e1, #eadbc0);
+      color: var(--ink);
+      border: 1.5px solid #9c7a44;
+      border-radius: 6px;
+      padding: 7px 8px;
+      text-align: left;
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 13px;
+      line-height: 1.24;
+      cursor: pointer;
+      min-height: 58px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      transition: transform 0.14s, border-color 0.14s, box-shadow 0.14s, background 0.14s;
+      white-space: normal;
+      overflow-wrap: break-word;
+    }
+
+    .brief-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--brass-bright);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.38);
+    }
+
+    .brief-card.selected {
+      background: linear-gradient(180deg, #fff9ea, #f5dfa8);
+      border: 2px solid #d49b2a;
+      box-shadow: 0 0 0 2px rgba(231, 196, 122, 0.45), 0 4px 14px rgba(0, 0, 0, 0.45);
+      transform: translateY(-2px);
+    }
+
+    .brief-card .card-key {
+      position: absolute;
+      top: 3px;
+      right: 5px;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      opacity: 0.7;
+    }
+
+    /* Live Brief Preview + Deliver CTA */
+    .brief-preview-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(16, 8, 5, 0.7);
+      border: 1px solid var(--brass-dim);
+      border-radius: 7px;
+      padding: 6px 10px;
+    }
+
+    .preview-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--brass);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    #brief-preview-text {
+      flex: 1;
+      font-size: 14px;
+      line-height: 1.28;
+      color: var(--parchment);
+      min-height: 20px;
+    }
+
+    .preview-placeholder {
+      color: rgba(245, 235, 214, 0.5);
+      font-style: italic;
+    }
+
+    .preview-concession {
+      color: #f3d285;
+      font-weight: 700;
+    }
+
+    .preview-evidence {
+      color: #9ae0b6;
+      font-weight: 700;
+    }
+
+    .primary-btn {
+      min-height: 44px;
+      padding: 8px 18px;
+      border-radius: 7px;
+      border: 1.5px solid var(--brass-bright);
+      background: linear-gradient(180deg, #b8842d, #8a5c17);
+      color: #fff9eb;
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+      transition: transform 0.12s, filter 0.15s, opacity 0.15s;
+    }
+
+    .primary-btn:hover:not(:disabled) {
+      filter: brightness(1.12);
+      transform: translateY(-1px);
+    }
+
+    .primary-btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .primary-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+      filter: grayscale(0.5);
+    }
+
+    /* Center Modal Overlay (Title, Twist Dispatch, Debrief, Final Summary) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 25;
+      background: radial-gradient(circle at center, rgba(20, 10, 6, 0.52), rgba(14, 7, 4, 0.78));
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: min(580px, 94vw);
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, rgba(44, 24, 15, 0.97), rgba(26, 13, 8, 0.98));
+      border: 2px solid var(--brass);
+      border-radius: 12px;
+      padding: 22px 26px;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(231, 196, 122, 0.28);
+      text-align: center;
+      color: var(--parchment);
+    }
+
+    .modal-kicker {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--brass-bright);
+      margin-bottom: 6px;
+    }
+
+    .modal-title {
+      font-size: clamp(26px, 4vw, 40px);
+      font-weight: 700;
+      margin: 0 0 8px 0;
+      line-height: 1.12;
+      color: #fff5df;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+    }
+
+    .modal-subtitle {
+      font-size: 15px;
+      line-height: 1.45;
+      color: var(--parchment-deep);
+      margin: 0 0 14px 0;
+    }
+
+    .title-formula {
+      background: rgba(245, 235, 214, 0.1);
+      border: 1px solid var(--brass-dim);
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin: 0 0 16px 0;
+      font-size: 14px;
+      line-height: 1.4;
+      color: var(--parchment);
+    }
+
+    .title-steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+      text-align: left;
+    }
+
+    .title-step {
+      background: rgba(16, 8, 5, 0.55);
+      border: 1px solid var(--brass-dim);
+      border-radius: 7px;
+      padding: 8px 10px;
+      font-size: 13px;
+      line-height: 1.3;
+    }
+
+    .title-step strong {
+      display: block;
+      color: var(--brass-bright);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 2px;
+    }
+
+    /* Breaking Twist Styling */
+    .twist-card {
+      border-color: #d95d46;
+      background: linear-gradient(180deg, rgba(58, 22, 16, 0.97), rgba(28, 11, 8, 0.98));
+    }
+
+    .twist-impacts {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 12px 0 18px 0;
+    }
+
+    .impact-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .impact-pill.neg {
+      background: rgba(168, 51, 51, 0.35);
+      color: #ffb8b8;
+      border-color: #d65c5c;
+    }
+
+    .impact-pill.pos {
+      background: rgba(46, 125, 82, 0.35);
+      color: #b7f5cf;
+      border-color: #4caf78;
+    }
+
+    /* Debrief Card */
+    .debrief-quote {
+      background: rgba(245, 235, 214, 0.94);
+      color: var(--ink);
+      border: 1.5px solid var(--brass);
+      border-radius: 7px;
+      padding: 10px 14px;
+      margin: 10px 0 12px 0;
+      font-size: 15px;
+      font-style: italic;
+      line-height: 1.35;
+    }
+
+    .debrief-analysis {
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--parchment-deep);
+      margin: 0 0 12px 0;
+    }
+
+    /* Summary Grid */
+    .summary-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 14px 0;
+    }
+
+    .stat-box {
+      background: rgba(16, 8, 5, 0.6);
+      border: 1px solid var(--brass-dim);
+      border-radius: 7px;
+      padding: 8px;
+    }
+
+    .stat-box .stat-val {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--brass-bright);
+    }
+
+    .stat-box .stat-lbl {
+      font-size: 12px;
+      color: var(--parchment-deep);
+    }
+
+    .summary-council-list {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin: 10px 0 16px 0;
+      text-align: left;
+    }
+
+    .summary-member {
+      background: rgba(16, 8, 5, 0.55);
+      border: 1px solid var(--brass-dim);
+      border-radius: 6px;
+      padding: 7px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+    }
+
+    .tier-badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .tier-consensus { background: rgba(46, 125, 82, 0.45); color: #b7f5cf; border: 1px solid #4caf78; }
+    .tier-undecided { background: rgba(201, 134, 44, 0.4); color: #ffe0a8; border: 1px solid #d99b3d; }
+    .tier-opposed { background: rgba(168, 51, 51, 0.45); color: #ffb8b8; border: 1px solid #d65c5c; }
+
+    /* Compact responsive adjustments for editor pane (~820px) and landscape phones (844x390) */
+    @media (max-width: 900px), (max-height: 540px) {
+      #ui-layer {
+        padding: 6px 10px;
+      }
+      .hud-plate {
+        padding: 4px 8px;
+        gap: 8px;
+      }
+      .hud-policy-title {
+        font-size: 14px;
+      }
+      .consensus-bar {
+        width: 80px;
+      }
+      #objection-plate {
+        padding: 5px 10px;
+      }
+      .objection-quote {
+        font-size: 13px;
+      }
+      #brief-desk {
+        padding: 6px 8px;
+        gap: 5px;
+      }
+      .brief-card {
+        padding: 5px 6px;
+        font-size: 12px;
+        min-height: 44px;
+        line-height: 1.18;
+      }
+      .brief-card .card-key {
+        display: none;
+      }
+      .brief-preview-row {
+        padding: 4px 8px;
+      }
+      #brief-preview-text {
+        font-size: 12.5px;
+      }
+      .primary-btn {
+        min-height: 38px;
+        padding: 6px 12px;
+        font-size: 13.5px;
+      }
+      .modal-card {
+        padding: 14px 18px;
+      }
+      .title-steps {
+        grid-template-columns: 1fr;
+        gap: 5px;
+        margin-bottom: 12px;
+      }
+      .title-formula {
+        padding: 7px 10px;
+        margin-bottom: 10px;
+        font-size: 13px;
+      }
+    }
+
+    @media (max-height: 430px) {
+      .col-hint {
+        display: none;
+      }
+      .hud-divider, .consensus-label {
+        display: none;
+      }
+      .title-steps {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-layer">
+    <!-- Top HUD -->
+    <div id="top-hud" class="hidden">
+      <div class="hud-plate interactive">
+        <span id="hud-round" class="hud-round-badge">Round 1 / 4</span>
+        <span class="hud-divider"></span>
+        <span id="hud-policy" class="hud-policy-title">Clean Transit Grid</span>
+      </div>
+
+      <div class="hud-plate interactive">
+        <div class="consensus-meter-wrap" title="Reach 70% average or 3/4 Councilors at Consensus">
+          <span class="consensus-label">Council Consensus</span>
+          <div class="consensus-bar">
+            <div id="hud-consensus-fill" class="consensus-fill"></div>
+            <div class="consensus-goal-tick" title="70% Goal"></div>
+          </div>
+          <span id="hud-consensus-val" class="consensus-value">48%</span>
+        </div>
+        <span class="hud-divider"></span>
+        <div class="credibility-wrap" title="Political Capital — brittle rhetoric costs 1 Seal">
+          <span class="consensus-label">Credibility</span>
+          <span id="seal-0" class="seal-dot"></span>
+          <span id="seal-1" class="seal-dot"></span>
+          <span id="seal-2" class="seal-dot"></span>
+        </div>
+        <button id="btn-mute" class="icon-btn" type="button" aria-label="Toggle Sound">Sound On</button>
+      </div>
+    </div>
+
+    <!-- Bottom Desk Area -->
+    <div id="desk-area" class="hidden">
+      <div id="objection-plate" class="interactive">
+        <span id="objection-speaker" class="objection-speaker">Councilor Vance • Fiscal Hawk</span>
+        <span id="objection-quote" class="objection-quote">"Electrifying the entire bus fleet will spike capital outlays this fiscal year."</span>
+      </div>
+
+      <div id="brief-desk" class="interactive">
+        <div class="card-columns">
+          <div class="card-column">
+            <div class="col-header">
+              <span>1. Concession Clause</span>
+              <span class="col-hint">Acknowledge their legitimate concern</span>
+            </div>
+            <div id="concession-list" class="card-list"></div>
+          </div>
+          <div class="card-column">
+            <div class="col-header">
+              <span>2. Counter-Evidence Pivot</span>
+              <span class="col-hint">Refute with sharp, qualified proof</span>
+            </div>
+            <div id="evidence-list" class="card-list"></div>
+          </div>
+        </div>
+
+        <div class="brief-preview-row">
+          <span class="preview-label">Brief Preview</span>
+          <div id="brief-preview-text"><span class="preview-placeholder">Select 1 Concession Clause and 1 Counter-Evidence card to assemble your brief…</span></div>
+          <button id="btn-deliver" class="primary-btn" type="button" disabled>Deliver Brief</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Title Overlay -->
+  <div id="modal-title" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-kicker">Policy Negotiation Desk</div>
+      <h1 class="modal-title">The Concession Table</h1>
+      <p class="modal-subtitle">Persuade an undecided municipal council toward consensus. Pair an accurate concession with sharper counter-evidence—and avoid brittle all-or-nothing rhetoric.</p>
+      <div class="title-formula">
+        <span class="preview-concession">"Although upfront costs rise,</span> <span class="preview-evidence">long-term maintenance drops by 40%."</span>
+      </div>
+      <div class="title-steps">
+        <div class="title-step"><strong>1. Concede Accurately</strong>Validate the speaker's core concern without dismissing it.</div>
+        <div class="title-step"><strong>2. Pivot With Proof</strong>Counter with qualified, directly relevant evidence.</div>
+        <div class="title-step"><strong>3. Reach 70% Consensus</strong>Weather breaking events &amp; hold 3/4 seats before Round 4 ends.</div>
+      </div>
+      <button id="btn-start" class="primary-btn" type="button" disabled>Loading Chamber…</button>
+    </div>
+  </div>
+
+  <!-- Dynamic Twist Modal -->
+  <div id="modal-twist" class="modal-backdrop hidden">
+    <div class="modal-card twist-card">
+      <div id="twist-kicker" class="modal-kicker">Breaking Dispatch</div>
+      <h2 id="twist-title" class="modal-title">State Grant Cut by 15%</h2>
+      <p id="twist-desc" class="modal-subtitle"></p>
+      <div id="twist-impacts" class="twist-impacts"></div>
+      <button id="btn-twist-continue" class="primary-btn" type="button">Address the Council</button>
+    </div>
+  </div>
+
+  <!-- Round Debrief Modal -->
+  <div id="modal-debrief" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div id="debrief-kicker" class="modal-kicker">Gavel Strike — Consensus Surges</div>
+      <h2 id="debrief-title" class="modal-title">Balanced Concession &amp; Pivot</h2>
+      <div id="debrief-quote" class="debrief-quote"></div>
+      <p id="debrief-analysis" class="debrief-analysis"></p>
+      <div id="debrief-impacts" class="twist-impacts"></div>
+      <button id="btn-debrief-next" class="primary-btn" type="button">Next Policy Round</button>
+    </div>
+  </div>
+
+  <!-- Final Treaty Summary Modal -->
+  <div id="modal-summary" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div id="summary-kicker" class="modal-kicker">Council Session Adjourned</div>
+      <h2 id="summary-title" class="modal-title">Municipal Treaty Ratified</h2>
+      <p id="summary-desc" class="modal-subtitle"></p>
+      <div class="summary-stats">
+        <div class="stat-box">
+          <div id="stat-consensus" class="stat-val">82%</div>
+          <div class="stat-lbl">Council Approval</div>
+        </div>
+        <div class="stat-box">
+          <div id="stat-gavel" class="stat-val">4 / 4</div>
+          <div class="stat-lbl">Gavel Strikes</div>
+        </div>
+        <div class="stat-box">
+          <div id="stat-score" class="stat-val">1240</div>
+          <div class="stat-lbl">Diplomatic Score</div>
+        </div>
+      </div>
+      <div id="summary-council" class="summary-council-list"></div>
+      <button id="btn-play-again" class="primary-btn" type="button">Play Again</button>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

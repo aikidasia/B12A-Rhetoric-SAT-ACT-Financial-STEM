@@ -1,0 +1,203 @@
+import type { ActData } from '../types';
+
+export const ACTS: ActData[] = [
+  {
+    actNumber: 1,
+    roman: 'ACT I',
+    title: 'The Casement & The Heartbeat',
+    subtitle: 'Untangle inverted Elizabethan syntax and feel the steady da-DUM pulse.',
+    lines: [
+      {
+        id: '1-1',
+        actNumber: 1,
+        lineNumber: 1,
+        sourceLabel: 'Promptbook Fol. 12 — Balcony Scene',
+        originalText: 'But soft, what light through yonder window breaks?',
+        modernGloss: 'But soft, what light breaks through yonder window?',
+        clauses: [
+          { id: 'c1', text: 'But soft,', svoIndex: 0, role: 'Cue' },
+          { id: 'c2', text: 'what light', svoIndex: 1, role: 'Subject' },
+          { id: 'c3', text: 'through yonder window', svoIndex: 3, role: 'Place' },
+          { id: 'c4', text: 'breaks?', svoIndex: 2, role: 'Verb' },
+        ],
+        syllables: ['But', 'soft,', 'what', 'light', 'through', 'yon-', 'der', 'win-', 'dow', 'breaks?'],
+        stresses: [false, true, false, true, false, true, false, true, false, true],
+        trocheeFeet: [],
+        marginNote:
+          'Dramaturg’s Cue: Hold the lantern low on "But soft" — the steady da-DUM pulse mimics a racing heart spying dawn at the casement.',
+      },
+      {
+        id: '1-2',
+        actNumber: 1,
+        lineNumber: 2,
+        sourceLabel: 'Promptbook Fol. 19 — Harbor Soliloquy',
+        originalText: 'In sooth, I know not why I am so sad.',
+        modernGloss: 'I know not why I am so sad, in sooth.',
+        clauses: [
+          { id: 'c1', text: 'In sooth,', svoIndex: 3, role: 'Adverb' },
+          { id: 'c2', text: 'I', svoIndex: 0, role: 'Subject' },
+          { id: 'c3', text: 'know not', svoIndex: 1, role: 'Verb' },
+          { id: 'c4', text: 'why I am so sad.', svoIndex: 2, role: 'Clause' },
+        ],
+        syllables: ['In', 'sooth,', 'I', 'know', 'not', 'why', 'I', 'am', 'so', 'sad.'],
+        stresses: [false, true, false, true, false, true, false, true, false, true],
+        trocheeFeet: [],
+        marginNote:
+          'Stage Direction: "In sooth" means "in truth." Fronting it lets the actor exhale a weary sigh before confessing an unnamed sorrow.',
+      },
+      {
+        id: '1-3',
+        actNumber: 1,
+        lineNumber: 3,
+        sourceLabel: 'Promptbook Fol. 24 — Watchman’s Tower',
+        originalText: 'Full bright the lantern through the tempest shines.',
+        modernGloss: 'The lantern shines full bright through the tempest.',
+        clauses: [
+          { id: 'c1', text: 'Full bright', svoIndex: 2, role: 'Manner' },
+          { id: 'c2', text: 'the lantern', svoIndex: 0, role: 'Subject' },
+          { id: 'c3', text: 'through the tempest', svoIndex: 3, role: 'Place' },
+          { id: 'c4', text: 'shines.', svoIndex: 1, role: 'Verb' },
+        ],
+        syllables: ['Full', 'bright', 'the', 'lan-', 'tern', 'through', 'the', 'tem-', 'pest', 'shines.'],
+        stresses: [false, true, false, true, false, true, false, true, false, true],
+        trocheeFeet: [],
+        marginNote:
+          'Cue the Stagehand: Saving the verb "shines" for beat 10 holds the groundlings in suspense until the storm clouds part.',
+      },
+    ],
+  },
+  {
+    actNumber: 2,
+    roman: 'ACT II',
+    title: 'The Winter Crown',
+    subtitle: 'Spot opening trochaic breaks (DUM-da) that jolt the meter with turmoil.',
+    lines: [
+      {
+        id: '2-1',
+        actNumber: 2,
+        lineNumber: 1,
+        sourceLabel: 'Promptbook Fol. 41 — Throne Room',
+        originalText: 'Now is the winter of our discontent.',
+        modernGloss: 'The winter of our discontent is now.',
+        clauses: [
+          { id: 'c1', text: 'Now', svoIndex: 3, role: 'Time' },
+          { id: 'c2', text: 'is', svoIndex: 2, role: 'Verb' },
+          { id: 'c3', text: 'the winter', svoIndex: 0, role: 'Subject' },
+          { id: 'c4', text: 'of our discontent.', svoIndex: 1, role: 'Modifier' },
+        ],
+        syllables: ['Now', 'is', 'the', 'win-', 'ter', 'of', 'our', 'dis-', 'con-', 'tent.'],
+        stresses: [true, false, false, true, false, true, false, true, false, true],
+        trocheeFeet: [0],
+        marginNote:
+          'Trochaic Jolt: Hammering beat 1 on "NOW" instead of "now IS" plants the actor’s boot on the oak stage — peace feels bitter to a schemer.',
+      },
+      {
+        id: '2-2',
+        actNumber: 2,
+        lineNumber: 2,
+        sourceLabel: 'Promptbook Fol. 48 — Upper Gallery',
+        originalText: 'Hark! From the shadows cold a dagger falls.',
+        modernGloss: 'Hark! A dagger falls from the shadows cold.',
+        clauses: [
+          { id: 'c1', text: 'Hark!', svoIndex: 0, role: 'Cue' },
+          { id: 'c2', text: 'From the shadows cold', svoIndex: 3, role: 'Place' },
+          { id: 'c3', text: 'a dagger', svoIndex: 1, role: 'Subject' },
+          { id: 'c4', text: 'falls.', svoIndex: 2, role: 'Verb' },
+        ],
+        syllables: ['Hark!', 'From', 'the', 'sha-', 'dows', 'cold', 'a', 'dag-', 'ger', 'falls.'],
+        stresses: [true, false, false, true, false, true, false, true, false, true],
+        trocheeFeet: [0],
+        marginNote:
+          'Prompter’s Note: The reversed "HARK!" cracks the meter like steel hitting timber, snapping the audience’s eyes toward the shadows.',
+      },
+      {
+        id: '2-3',
+        actNumber: 2,
+        lineNumber: 3,
+        sourceLabel: 'Promptbook Fol. 55 — Courtyard Gate',
+        originalText: 'Weary at dusk the royal envoy rides.',
+        modernGloss: 'The royal envoy rides weary at dusk.',
+        clauses: [
+          { id: 'c1', text: 'Weary', svoIndex: 2, role: 'State' },
+          { id: 'c2', text: 'at dusk', svoIndex: 3, role: 'Time' },
+          { id: 'c3', text: 'the royal envoy', svoIndex: 0, role: 'Subject' },
+          { id: 'c4', text: 'rides.', svoIndex: 1, role: 'Verb' },
+        ],
+        syllables: ['Wea-', 'ry', 'at', 'dusk', 'the', 'roy-', 'al', 'en-', 'voy', 'rides.'],
+        stresses: [true, false, false, true, false, true, false, true, false, true],
+        trocheeFeet: [0],
+        marginNote:
+          'Actor’s Blocking: Opening with the trochee "WEA-ry" drops the messenger’s shoulders at once, contrasting exhaustion against steady hoofbeats.',
+      },
+    ],
+  },
+  {
+    actNumber: 3,
+    roman: 'ACT III',
+    title: 'The Tempest & Curtain Call',
+    subtitle: 'Master mid-line breaks, five-part syntax, and the final blazing crescendo.',
+    lines: [
+      {
+        id: '3-1',
+        actNumber: 3,
+        lineNumber: 1,
+        sourceLabel: 'Promptbook Fol. 72 — Storm-Tossed Stage',
+        originalText: 'The storm awakes; fiercely the rafters groan.',
+        modernGloss: 'The storm awakes; the rafters groan fiercely.',
+        clauses: [
+          { id: 'c1', text: 'The storm awakes;', svoIndex: 0, role: 'Clause I' },
+          { id: 'c2', text: 'fiercely', svoIndex: 3, role: 'Manner' },
+          { id: 'c3', text: 'the rafters', svoIndex: 1, role: 'Subject' },
+          { id: 'c4', text: 'groan.', svoIndex: 2, role: 'Verb' },
+        ],
+        syllables: ['The', 'storm', 'a-', 'wakes;', 'fierce-', 'ly', 'the', 'raf-', 'ters', 'groan.'],
+        stresses: [false, true, false, true, true, false, false, true, false, true],
+        trocheeFeet: [2],
+        marginNote:
+          'Mid-Line Caesura: Reversing Foot III on "FIERCE-ly" right after the semicolon echoes thunder cracking across the Globe’s timber roof.',
+      },
+      {
+        id: '3-2',
+        actNumber: 3,
+        lineNumber: 2,
+        sourceLabel: 'Promptbook Fol. 81 — Torchlit Oath',
+        originalText: 'My vow I keep; trembling, the shadows flee.',
+        modernGloss: 'I keep my vow; the shadows flee trembling.',
+        clauses: [
+          { id: 'c1', text: 'My vow', svoIndex: 1, role: 'Object' },
+          { id: 'c2', text: 'I keep;', svoIndex: 0, role: 'Subj+Verb' },
+          { id: 'c3', text: 'trembling,', svoIndex: 4, role: 'Manner' },
+          { id: 'c4', text: 'the shadows', svoIndex: 2, role: 'Subject' },
+          { id: 'c5', text: 'flee.', svoIndex: 3, role: 'Verb' },
+        ],
+        syllables: ['My', 'vow', 'I', 'keep;', 'trem-', 'bling,', 'the', 'sha-', 'dows', 'flee.'],
+        stresses: [false, true, false, true, true, false, false, true, false, true],
+        trocheeFeet: [2],
+        marginNote:
+          'Double Inversion: Flipping both the syntax ("My vow I keep") and Foot III ("TREM-bling") turns a hushed oath into a defiant stage climax.',
+      },
+      {
+        id: '3-3',
+        actNumber: 3,
+        lineNumber: 3,
+        sourceLabel: 'Promptbook Fol. 96 — Grand Epilogue',
+        originalText: 'Blaze now, O lamps — golden the curtain gleams!',
+        modernGloss: 'O lamps, blaze now — the curtain gleams golden!',
+        clauses: [
+          { id: 'c1', text: 'Blaze now,', svoIndex: 1, role: 'Verb' },
+          { id: 'c2', text: 'O lamps —', svoIndex: 0, role: 'Address' },
+          { id: 'c3', text: 'golden', svoIndex: 4, role: 'Manner' },
+          { id: 'c4', text: 'the curtain', svoIndex: 2, role: 'Subject' },
+          { id: 'c5', text: 'gleams!', svoIndex: 3, role: 'Verb' },
+        ],
+        syllables: ['Blaze', 'now,', 'O', 'lamps—', 'gol-', 'den', 'the', 'cur-', 'tain', 'gleams!'],
+        stresses: [true, false, false, true, true, false, false, true, false, true],
+        trocheeFeet: [0, 2],
+        marginNote:
+          'Master Dramaturg’s Finale: Twin trochaic breaks on "BLAZE now" and "GOL-den" ignite every footlight and bring the entire Globe to its feet.',
+      },
+    ],
+  },
+];
+
+export const TOTAL_LINES = ACTS.reduce((acc, act) => acc + act.lines.length, 0);

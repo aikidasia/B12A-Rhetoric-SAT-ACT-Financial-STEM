@@ -1,0 +1,1233 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Lantern &amp; Pentameter</title>
+  <style>
+    @font-face {
+      font-family: 'MedievalSharp';
+      src: url('assets/fonts/MedievalSharp.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --oak-dark: #1b0f08;
+      --oak-mid: #311c10;
+      --brass: #d9a441;
+      --brass-bright: #ffd978;
+      --crimson: #8f2424;
+      --crimson-bright: #d44235;
+      --parchment-light: #f6ead2;
+      --parchment-mid: #ead5af;
+      --parchment-edge: #caa873;
+      --ink-dark: #25170e;
+      --ink-muted: #654c36;
+      --ember: #ff9a2e;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--oak-dark);
+      color: var(--ink-dark);
+      font-family: 'Spectral', Georgia, serif;
+    }
+
+    #stage-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: block;
+      touch-action: none;
+      z-index: 0;
+    }
+
+    /* Full-viewport diegetic UI container */
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(48px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    }
+
+    /* Top HUD Bar */
+    #hud-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      pointer-events: none;
+      flex-shrink: 0;
+    }
+
+    #hud-bar.visible {
+      display: flex;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: auto;
+    }
+
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: linear-gradient(180deg, rgba(44, 24, 13, 0.92), rgba(24, 13, 7, 0.94));
+      border: 1.5px solid rgba(217, 164, 65, 0.58);
+      border-radius: 999px;
+      padding: 6px 14px;
+      color: #fae8c3;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 226, 150, 0.22);
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
+      white-space: nowrap;
+    }
+
+    .hud-pill .accent {
+      color: var(--brass-bright);
+    }
+
+    .hud-pill.streak-hot {
+      border-color: #ffbd4a;
+      box-shadow: 0 0 14px rgba(255, 178, 56, 0.42), 0 3px 10px rgba(0, 0, 0, 0.5);
+    }
+
+    .hud-btn {
+      pointer-events: auto;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 6px 14px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(217, 164, 65, 0.65);
+      background: linear-gradient(180deg, #4b2b18, #2c170c);
+      color: #fcebc8;
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 224, 148, 0.22);
+      transition: transform 120ms ease, filter 120ms ease, border-color 120ms ease;
+    }
+
+    .hud-btn:hover {
+      filter: brightness(1.14);
+      border-color: var(--brass-bright);
+    }
+
+    .hud-btn:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    /* Main Promptbook Container */
+    #promptbook-shell {
+      flex: 1;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      max-width: 1120px;
+      margin: 8px auto 4px;
+      min-height: 0;
+      pointer-events: none;
+    }
+
+    #promptbook-shell.visible {
+      display: flex;
+    }
+
+    #promptbook {
+      pointer-events: auto;
+      width: 100%;
+      max-width: 1040px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 248px;
+      gap: 0;
+      background:
+        radial-gradient(circle at 18% 15%, rgba(255, 246, 224, 0.72), transparent 55%),
+        linear-gradient(160deg, #f8edd6 0%, #edd9b5 52%, #e1c595 100%);
+      border: 3px solid #7c5227;
+      border-radius: 14px;
+      box-shadow:
+        0 18px 46px rgba(0, 0, 0, 0.65),
+        0 0 0 2px rgba(217, 164, 65, 0.42),
+        inset 0 0 34px rgba(133, 84, 34, 0.28);
+      position: relative;
+      overflow: hidden;
+    }
+
+    #promptbook.glow-lock {
+      box-shadow:
+        0 18px 46px rgba(0, 0, 0, 0.65),
+        0 0 28px rgba(255, 200, 88, 0.58),
+        inset 0 0 38px rgba(255, 210, 110, 0.34);
+    }
+
+    /* Left Main Desk Page */
+    .book-main {
+      padding: 16px 20px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      border-right: 2px dashed rgba(124, 82, 39, 0.38);
+      min-width: 0;
+    }
+
+    .folio-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1.5px solid rgba(124, 82, 39, 0.32);
+      padding-bottom: 6px;
+    }
+
+    .folio-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .act-subtitle-chip {
+      font-size: 12px;
+      color: #7c241e;
+      font-weight: 700;
+      background: rgba(143, 36, 36, 0.1);
+      border: 1px solid rgba(143, 36, 36, 0.28);
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+
+    .original-line {
+      font-family: 'Spectral', Georgia, serif;
+      font-size: clamp(20px, 2.3vw, 27px);
+      font-weight: 700;
+      color: var(--ink-dark);
+      line-height: 1.24;
+      margin: 0;
+      text-align: center;
+      letter-spacing: 0.01em;
+    }
+
+    /* Section Cards inside the Promptbook */
+    .phase-card {
+      background: rgba(255, 250, 238, 0.56);
+      border: 1.5px solid rgba(138, 95, 45, 0.34);
+      border-radius: 10px;
+      padding: 10px 12px 11px;
+      position: relative;
+      transition: opacity 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
+    }
+
+    .phase-card.active {
+      border-color: #b47725;
+      box-shadow: 0 0 0 2px rgba(217, 164, 65, 0.22), inset 0 0 18px rgba(255, 224, 152, 0.28);
+      background: rgba(255, 251, 242, 0.8);
+    }
+
+    .phase-card.locked {
+      opacity: 0.56;
+      filter: sepia(0.18);
+    }
+
+    .phase-card.completed {
+      border-color: rgba(114, 134, 62, 0.55);
+      background: rgba(247, 241, 223, 0.65);
+    }
+
+    .phase-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .phase-title {
+      font-family: 'MedievalSharp', Georgia, serif;
+      font-size: 16px;
+      color: #4f2c13;
+      letter-spacing: 0.03em;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .phase-badge {
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: rgba(124, 82, 39, 0.14);
+      color: #5b3818;
+    }
+
+    .phase-badge.done {
+      background: rgba(143, 36, 36, 0.14);
+      color: var(--crimson);
+    }
+
+    /* Syntax Number Line Slider */
+    .number-line-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .clause-track {
+      display: grid;
+      grid-template-columns: repeat(var(--clause-count, 4), minmax(0, 1fr));
+      gap: 8px;
+      position: relative;
+      padding-top: 4px;
+    }
+
+    .clause-slot {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .clause-tile {
+      width: 100%;
+      min-height: 46px;
+      padding: 7px 8px;
+      border-radius: 8px;
+      border: 1.5px solid #9d6f36;
+      background: linear-gradient(180deg, #fffaf0, #f0dcb8);
+      color: var(--ink-dark);
+      font-family: 'Spectral', Georgia, serif;
+      font-size: clamp(13px, 1.4vw, 15.5px);
+      font-weight: 700;
+      line-height: 1.2;
+      text-align: center;
+      cursor: grab;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 6px rgba(58, 34, 14, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+      transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease, background 140ms ease;
+      touch-action: none;
+      overflow-wrap: break-word;
+    }
+
+    .clause-tile:hover {
+      border-color: #c88424;
+      transform: translateY(-2px);
+    }
+
+    .clause-tile.selected {
+      border-color: var(--crimson);
+      background: linear-gradient(180deg, #fff6e0, #fbdba0);
+      box-shadow: 0 0 0 2.5px rgba(143, 36, 36, 0.34), 0 5px 12px rgba(58, 34, 14, 0.25);
+      transform: translateY(-3px);
+    }
+
+    .clause-tile.in-place {
+      border-color: #5b7c32;
+      background: linear-gradient(180deg, #f8fae8, #e4ecc4);
+    }
+
+    .clause-tile.dragging {
+      opacity: 0.72;
+      cursor: grabbing;
+      transform: scale(1.04);
+    }
+
+    /* Brass Number Line Axis */
+    .number-axis {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(var(--clause-count, 4), minmax(0, 1fr));
+      gap: 8px;
+      padding-top: 8px;
+    }
+
+    .number-axis::before {
+      content: '';
+      position: absolute;
+      left: 8%;
+      right: 8%;
+      top: 15px;
+      height: 3px;
+      background: linear-gradient(90deg, #8c5c26, #d9a441, #8c5c26);
+      border-radius: 2px;
+      z-index: 0;
+    }
+
+    .axis-stop {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      background: none;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      color: var(--ink-dark);
+      font-family: 'Spectral', Georgia, serif;
+    }
+
+    .axis-pip {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #f5d182, #b87a24);
+      border: 2px solid #593514;
+      color: #241206;
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25);
+      transition: transform 120ms ease, background 120ms ease;
+    }
+
+    .axis-stop:hover .axis-pip,
+    .axis-stop.active-stop .axis-pip {
+      transform: scale(1.16);
+      background: linear-gradient(180deg, #ffe7a3, #d98c24);
+    }
+
+    .axis-role {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    /* Interactive Number Line Slider Control Bar */
+    .slider-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(124, 82, 39, 0.1);
+      border-radius: 8px;
+      padding: 5px 10px;
+    }
+
+    .slider-nudge {
+      min-width: 38px;
+      min-height: 36px;
+      border-radius: 7px;
+      border: 1.5px solid #96662f;
+      background: linear-gradient(180deg, #fbf0d9, #e5c690);
+      color: var(--ink-dark);
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .slider-nudge:hover:not(:disabled) {
+      filter: brightness(1.06);
+    }
+
+    .slider-nudge:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+
+    #syntax-slider {
+      flex: 1;
+      accent-color: #9e3124;
+      height: 8px;
+      cursor: pointer;
+    }
+
+    .svo-preview {
+      font-size: 13.5px;
+      color: #3d2412;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 2px;
+    }
+
+    .svo-preview strong {
+      color: var(--crimson);
+    }
+
+    .seal-stamp {
+      position: absolute;
+      right: 14px;
+      bottom: 6px;
+      width: 48px;
+      height: 48px;
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(1.7) rotate(-14deg);
+      transition: opacity 260ms ease, transform 320ms cubic-bezier(0.22, 1.25, 0.36, 1);
+      z-index: 4;
+    }
+
+    .seal-stamp.stamped {
+      opacity: 1;
+      transform: scale(1) rotate(-8deg);
+    }
+
+    /* 10-Beat Rhythm Strip */
+    .rhythm-feet {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    .foot-group {
+      background: rgba(124, 82, 39, 0.09);
+      border: 1.5px solid rgba(124, 82, 39, 0.26);
+      border-radius: 9px;
+      padding: 5px 5px 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: border-color 180ms ease, background 180ms ease;
+    }
+
+    .foot-group.trochee-found {
+      border-color: #d44235;
+      background: rgba(212, 66, 53, 0.12);
+      box-shadow: 0 0 12px rgba(255, 138, 46, 0.34);
+    }
+
+    .foot-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      padding: 0 2px;
+      letter-spacing: 0.04em;
+    }
+
+    .foot-tag {
+      color: var(--crimson);
+      font-size: 10px;
+    }
+
+    .foot-pair {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 4px;
+    }
+
+    .syllable-btn {
+      min-height: 52px;
+      padding: 4px 2px;
+      border-radius: 7px;
+      border: 1.5px solid #9d7139;
+      background: linear-gradient(180deg, #fffbf2, #efe0c1);
+      color: var(--ink-dark);
+      font-family: 'Spectral', Georgia, serif;
+      font-size: clamp(12.5px, 1.3vw, 15px);
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      position: relative;
+      transition: transform 110ms ease, background 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+    }
+
+    .syllable-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      border-color: #c88424;
+    }
+
+    .syllable-btn:disabled {
+      cursor: default;
+    }
+
+    .syllable-btn.pulse-now {
+      box-shadow: 0 0 0 2px rgba(255, 189, 74, 0.65);
+    }
+
+    .syllable-btn.stressed-hit {
+      background: linear-gradient(180deg, #ffe9ab, #e8b048);
+      border-color: #8f5710;
+      color: #241104;
+      box-shadow: 0 0 10px rgba(242, 178, 56, 0.5);
+    }
+
+    .syllable-btn.trochee-hit {
+      background: linear-gradient(180deg, #ffd19e, #d95232);
+      border-color: #7c1810;
+      color: #fff8eb;
+      box-shadow: 0 0 14px rgba(255, 118, 42, 0.72);
+    }
+
+    .syllable-btn.offbeat-shake {
+      animation: gentlePlink 280ms ease;
+      background: linear-gradient(180deg, #f5e6d2, #dec6a8);
+      border-color: #9e7a5a;
+    }
+
+    @keyframes gentlePlink {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-3px); }
+      75% { transform: translateX(3px); }
+    }
+
+    .beat-pip {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      opacity: 0.72;
+      line-height: 1;
+    }
+
+    .syllable-btn.stressed-hit .beat-pip,
+    .syllable-btn.trochee-hit .beat-pip {
+      opacity: 1;
+    }
+
+    .rhythm-feedback {
+      min-height: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-muted);
+    }
+
+    .rhythm-feedback .msg-trochee {
+      color: var(--crimson);
+    }
+
+    .rhythm-feedback .msg-good {
+      color: #466620;
+    }
+
+    /* Right Margin Column (Secret Dramaturg Annotations & Next CTA) */
+    .book-margin {
+      padding: 16px 15px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      background: linear-gradient(180deg, rgba(212, 180, 128, 0.24), rgba(186, 146, 92, 0.28));
+    }
+
+    .margin-title {
+      font-family: 'MedievalSharp', Georgia, serif;
+      font-size: 16px;
+      color: #4f2c13;
+      margin: 0 0 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .margin-box {
+      flex: 1;
+      border: 1.5px solid rgba(124, 82, 39, 0.34);
+      border-radius: 9px;
+      padding: 10px 11px;
+      background: rgba(255, 249, 236, 0.52);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 13.5px;
+      line-height: 1.42;
+      color: #3a2312;
+      position: relative;
+      overflow-y: auto;
+    }
+
+    .margin-box.unlocked {
+      border-color: #a86c1e;
+      background: rgba(255, 250, 234, 0.88);
+      box-shadow: inset 0 0 18px rgba(255, 206, 98, 0.26);
+    }
+
+    .ink-bonus-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #fff6e0;
+      background: linear-gradient(90deg, #5e1d26, #962f26);
+      padding: 3px 9px;
+      border-radius: 999px;
+      width: fit-content;
+    }
+
+    .margin-locked-hint {
+      color: var(--ink-muted);
+      font-style: italic;
+      font-size: 13px;
+    }
+
+    .primary-cta {
+      width: 100%;
+      min-height: 46px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 2px solid #f4c668;
+      background: linear-gradient(180deg, #9d2e24, #6e1c16);
+      color: #fff4da;
+      font-family: 'MedievalSharp', Georgia, serif;
+      font-size: 18px;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 230, 165, 0.35);
+      transition: transform 120ms ease, filter 120ms ease;
+    }
+
+    .primary-cta:hover:not(:disabled) {
+      filter: brightness(1.1);
+      transform: translateY(-1px);
+    }
+
+    .primary-cta:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .primary-cta:disabled {
+      opacity: 0.45;
+      cursor: default;
+      filter: grayscale(0.35);
+    }
+
+    /* Fullscreen Overlays: Title, Act Finale, Curtain Call */
+    .stage-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at center, rgba(24, 12, 6, 0.46), rgba(14, 7, 3, 0.78));
+      pointer-events: auto;
+    }
+
+    .stage-overlay.visible {
+      display: flex;
+    }
+
+    .plaque-card {
+      width: 100%;
+      max-width: 620px;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(255, 248, 228, 0.86), transparent 65%),
+        linear-gradient(165deg, #f8edd6 0%, #ead3aa 62%, #d8b780 100%);
+      border: 3px solid #7c5227;
+      border-radius: 16px;
+      padding: 26px 28px 24px;
+      text-align: center;
+      color: var(--ink-dark);
+      box-shadow:
+        0 24px 64px rgba(0, 0, 0, 0.72),
+        0 0 0 2px rgba(217, 164, 65, 0.55),
+        inset 0 0 42px rgba(133, 84, 34, 0.25);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .plaque-emblem {
+      width: 78px;
+      height: 78px;
+      object-fit: contain;
+      filter: drop-shadow(0 5px 10px rgba(42, 20, 8, 0.4));
+    }
+
+    .plaque-title {
+      font-family: 'MedievalSharp', Georgia, serif;
+      font-size: clamp(32px, 4.6vw, 48px);
+      line-height: 1.06;
+      color: #4a1e10;
+      margin: 0;
+      text-shadow: 0 1px 0 rgba(255, 240, 200, 0.8);
+    }
+
+    .plaque-sub {
+      font-size: clamp(15px, 1.7vw, 17px);
+      color: #4e3522;
+      margin: 0;
+      max-width: 500px;
+      line-height: 1.42;
+    }
+
+    .steps-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      width: 100%;
+      margin: 4px 0 6px;
+    }
+
+    .step-chip {
+      background: rgba(255, 251, 241, 0.72);
+      border: 1.5px solid rgba(138, 95, 45, 0.38);
+      border-radius: 10px;
+      padding: 8px 8px;
+      font-size: 13px;
+      line-height: 1.28;
+      color: #3b2312;
+    }
+
+    .step-chip strong {
+      display: block;
+      color: var(--crimson);
+      font-size: 13.5px;
+      margin-bottom: 2px;
+    }
+
+    .finale-stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      width: 100%;
+      margin: 4px 0 6px;
+    }
+
+    .stat-box {
+      background: rgba(255, 250, 238, 0.78);
+      border: 1.5px solid rgba(145, 102, 46, 0.4);
+      border-radius: 10px;
+      padding: 8px 6px;
+    }
+
+    .stat-val {
+      font-family: 'MedievalSharp', Georgia, serif;
+      font-size: 26px;
+      color: var(--crimson);
+      line-height: 1.1;
+    }
+
+    .stat-lbl {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .plaque-cta {
+      min-width: 220px;
+      max-width: 300px;
+    }
+
+    /* Compact responsive layout for editor pane (~820px) and mobile landscape (844x390) */
+    @media (max-width: 900px) {
+      #promptbook {
+        grid-template-columns: minmax(0, 1fr) 210px;
+      }
+      .book-main {
+        padding: 12px 14px 10px;
+        gap: 8px;
+      }
+      .book-margin {
+        padding: 12px 11px 10px;
+      }
+    }
+
+    @media (max-height: 520px) {
+      #ui-layer {
+        padding: 4px 10px 6px;
+        gap: 4px;
+      }
+      .hud-pill {
+        padding: 2px 9px;
+        font-size: 11.5px;
+      }
+      .hud-btn {
+        min-height: 28px;
+        min-width: 36px;
+        padding: 2px 9px;
+        font-size: 11.5px;
+      }
+      #promptbook-shell {
+        margin: 0 auto;
+        align-items: stretch;
+        overflow: hidden;
+      }
+      #promptbook {
+        grid-template-columns: minmax(0, 1fr) 186px;
+        height: 100%;
+      }
+      .book-main {
+        padding: 6px 10px 5px;
+        gap: 4px;
+        justify-content: space-between;
+      }
+      .folio-header {
+        padding-bottom: 2px;
+      }
+      .folio-label {
+        font-size: 10.5px;
+      }
+      .act-subtitle-chip {
+        font-size: 10px;
+        padding: 1px 7px;
+      }
+      .original-line {
+        font-size: 15px;
+        line-height: 1.15;
+      }
+      .phase-card {
+        padding: 4px 7px 5px;
+      }
+      .phase-top {
+        margin-bottom: 3px;
+      }
+      .phase-title {
+        font-size: 12.5px;
+      }
+      .phase-badge {
+        font-size: 10.5px;
+        padding: 1px 7px;
+      }
+      .number-line-wrap {
+        gap: 3px;
+      }
+      .clause-track {
+        padding-top: 0;
+        gap: 5px;
+      }
+      .clause-tile {
+        min-height: 30px;
+        padding: 2px 4px;
+        font-size: 11.5px;
+      }
+      .number-axis {
+        padding-top: 2px;
+        gap: 5px;
+      }
+      .number-axis::before {
+        top: 9px;
+      }
+      .axis-pip {
+        width: 18px;
+        height: 18px;
+        font-size: 10px;
+      }
+      .axis-role {
+        font-size: 8.5px;
+      }
+      .slider-controls {
+        padding: 2px 6px;
+        gap: 6px;
+      }
+      .slider-nudge {
+        min-height: 24px;
+        min-width: 28px;
+        font-size: 12px;
+      }
+      .svo-preview {
+        font-size: 11px;
+        padding-top: 0;
+      }
+      .foot-group {
+        padding: 3px 4px 4px;
+        gap: 2px;
+      }
+      .foot-header {
+        font-size: 9px;
+      }
+      .syllable-btn {
+        min-height: 34px;
+        padding: 2px 1px;
+        font-size: 11px;
+      }
+      .beat-pip {
+        font-size: 8.5px;
+      }
+      .rhythm-feedback {
+        margin-top: 2px;
+        font-size: 10.5px;
+        min-height: 14px;
+      }
+      .book-margin {
+        padding: 6px 8px;
+        gap: 5px;
+      }
+      .margin-title {
+        font-size: 12.5px;
+        margin-bottom: 2px;
+      }
+      .margin-box {
+        padding: 5px 7px;
+        font-size: 11px;
+        line-height: 1.3;
+      }
+      .margin-locked-hint {
+        font-size: 11px;
+      }
+      .primary-cta {
+        min-height: 34px;
+        font-size: 14px;
+        padding: 4px 10px;
+      }
+      .plaque-card {
+        padding: 12px 16px;
+        gap: 6px;
+      }
+      .plaque-emblem {
+        width: 44px;
+        height: 44px;
+      }
+      .plaque-title {
+        font-size: 26px;
+      }
+      .plaque-sub {
+        font-size: 12.5px;
+      }
+      .step-chip {
+        padding: 4px 6px;
+        font-size: 11px;
+      }
+    }
+
+    @media (max-width: 680px) {
+      #promptbook {
+        grid-template-columns: 1fr;
+      }
+      .book-main {
+        border-right: none;
+        border-bottom: 2px dashed rgba(124, 82, 39, 0.35);
+      }
+      .book-margin {
+        flex-direction: row;
+        align-items: center;
+      }
+      .margin-box {
+        max-height: 74px;
+      }
+      .primary-cta {
+        width: auto;
+        min-width: 130px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="stage-canvas"></canvas>
+
+  <div id="ui-layer">
+    <!-- Top HUD -->
+    <header id="hud-bar">
+      <div class="hud-group">
+        <div class="hud-pill" id="hud-act"><span class="accent">ACT I</span> · LINE 1/3</div>
+        <div class="hud-pill" id="hud-score">SCORE <span class="accent">0</span></div>
+        <div class="hud-pill" id="hud-streak">INK STREAK <span class="accent">0</span></div>
+      </div>
+      <div class="hud-group">
+        <button class="hud-btn" id="btn-hint" type="button" title="Dramaturg Hint">Hint</button>
+        <button class="hud-btn" id="btn-mute" type="button" title="Toggle Sound">Sound: On</button>
+      </div>
+    </header>
+
+    <!-- Main Open Promptbook -->
+    <main id="promptbook-shell" aria-label="Elizabethan Promptbook">
+      <section id="promptbook">
+        <div class="book-main">
+          <div class="folio-header">
+            <span class="folio-label" id="folio-label">Promptbook Fol. 12</span>
+            <span class="act-subtitle-chip" id="trochee-alert">Iambic Pentameter</span>
+          </div>
+
+          <h2 class="original-line" id="original-line">“But soft, what light through yonder window breaks?”</h2>
+
+          <!-- Phase 1: Syntax Unscrambler (Number Line Slider) -->
+          <div class="phase-card active" id="phase-syntax">
+            <img class="seal-stamp" id="wax-seal-img" src="assets/sprites/wax_seal.png" alt="Wax seal">
+            <div class="phase-top">
+              <div class="phase-title">I. Syntax Number Line</div>
+              <span class="phase-badge" id="syntax-badge">Slide clauses into modern SVO order</span>
+            </div>
+
+            <div class="number-line-wrap">
+              <div class="clause-track" id="clause-track"></div>
+              <div class="number-axis" id="number-axis"></div>
+              <div class="slider-controls">
+                <button class="slider-nudge" id="btn-slide-left" type="button" aria-label="Slide clause left">◀</button>
+                <input id="syntax-slider" type="range" min="1" max="4" step="1" value="1" aria-label="Number line position slider">
+                <button class="slider-nudge" id="btn-slide-right" type="button" aria-label="Slide clause right">▶</button>
+              </div>
+              <div class="svo-preview">
+                <span id="svo-preview-text">Plain Order: <strong>...</strong></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Phase 2: 10-Beat Rhythm Strip -->
+          <div class="phase-card locked" id="phase-rhythm">
+            <div class="phase-top">
+              <div class="phase-title">II. 10-Beat Rhythm Strip</div>
+              <span class="phase-badge" id="rhythm-badge">Tap all 5 stressed beats (DUM)</span>
+            </div>
+            <div class="rhythm-feet" id="rhythm-feet"></div>
+            <div class="rhythm-feedback" id="rhythm-feedback">
+              <span id="rhythm-msg">Seal the syntax above to awaken the 10-beat heartbeat.</span>
+              <span id="rhythm-count">0 / 5 DUM</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Margin Column: Secret Dramaturg Annotations -->
+        <aside class="book-margin">
+          <div style="display:flex;flex-direction:column;flex:1;min-height:0;">
+            <h3 class="margin-title">Margin Notes</h3>
+            <div class="margin-box" id="margin-box">
+              <span class="margin-locked-hint" id="margin-text">
+                Solve with 0–1 off-beat plinks to trigger an Ink-Spill Bonus and unlock the dramaturg’s secret annotation.
+              </span>
+            </div>
+          </div>
+          <button class="primary-cta" id="btn-next" type="button" disabled>Next Line</button>
+        </aside>
+      </section>
+    </main>
+  </div>
+
+  <!-- Title Overlay -->
+  <div class="stage-overlay visible" id="overlay-title">
+    <div class="plaque-card">
+      <img class="plaque-emblem" src="assets/sprites/wax_seal.png" alt="Lantern and Quill Seal">
+      <h1 class="plaque-title">Lantern &amp; Pentameter</h1>
+      <p class="plaque-sub">
+        Step up to the candlelit Globe promptbook. Untangle inverted Elizabethan syntax into modern clarity and tap the 10-syllable heartbeat of the verse.
+      </p>
+      <div class="steps-row">
+        <div class="step-chip">
+          <strong>1. Slide Syntax</strong>
+          Reorder clauses along the number line into SVO order.
+        </div>
+        <div class="step-chip">
+          <strong>2. Tap 5 Beats</strong>
+          Strike every stressed <em>DUM</em> on the 10-beat strip.
+        </div>
+        <div class="step-chip">
+          <strong>3. Spot Breaks</strong>
+          Catch reversed trochees for quill sparks &amp; margin notes.
+        </div>
+      </div>
+      <button class="primary-cta plaque-cta" id="btn-start" type="button">Open Promptbook</button>
+    </div>
+  </div>
+
+  <!-- Act Finale Overlay -->
+  <div class="stage-overlay" id="overlay-act">
+    <div class="plaque-card">
+      <img class="plaque-emblem" src="assets/sprites/footlight.png" alt="Golden Footlight">
+      <h2 class="plaque-title" id="act-finale-title">Act I Mastered!</h2>
+      <p class="plaque-sub" id="act-finale-sub">
+        The golden footlights blaze across the timber stage! Every line in this act has been decoded and scanned.
+      </p>
+      <div class="finale-stats">
+        <div class="stat-box">
+          <div class="stat-val" id="finale-score">0</div>
+          <div class="stat-lbl">Score</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="finale-notes">0/3</div>
+          <div class="stat-lbl">Margin Notes</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="finale-streak">0</div>
+          <div class="stat-lbl">Best Streak</div>
+        </div>
+      </div>
+      <button class="primary-cta plaque-cta" id="btn-next-act" type="button">Begin Act II</button>
+    </div>
+  </div>
+
+  <!-- Curtain Call (Game Complete) Overlay -->
+  <div class="stage-overlay" id="overlay-gameover">
+    <div class="plaque-card">
+      <img class="plaque-emblem" src="assets/sprites/wax_seal.png" alt="Master Dramaturg Seal">
+      <h2 class="plaque-title" id="gameover-title">Curtain Call!</h2>
+      <p class="plaque-sub" id="gameover-sub">
+        Bravo, Master Dramaturg! All three acts of Elizabethan verse shine under the blazing golden footlights.
+      </p>
+      <div class="finale-stats">
+        <div class="stat-box">
+          <div class="stat-val" id="end-score">0</div>
+          <div class="stat-lbl">Final Score</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="end-notes">0/9</div>
+          <div class="stat-lbl">Secret Notes</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="end-trochees">0</div>
+          <div class="stat-lbl">Trochees Caught</div>
+        </div>
+      </div>
+      <button class="primary-cta plaque-cta" id="btn-replay" type="button">Play Encore</button>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

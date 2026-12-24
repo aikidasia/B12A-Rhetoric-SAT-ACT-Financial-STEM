@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Cadence Wave Lab</title>
+  <link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+  <canvas id="scope-canvas" aria-label="Cadence Wave Lab Oscilloscope"></canvas>
+
+  <div id="hud-layer" class="hud-layer">
+    <!-- Top Broadcast Bar -->
+    <header id="top-bar" class="top-bar interactive hidden">
+      <div class="top-left">
+        <span id="on-air-pill" class="on-air-pill">
+          <span class="on-air-dot"></span>
+          <span id="on-air-text">ON AIR</span>
+        </span>
+        <span id="rehearsal-title" class="rehearsal-title-chip">Civic Renewal Keynote</span>
+        <span id="excerpt-badge" class="excerpt-badge">EXCERPT 1/3</span>
+      </div>
+
+      <div class="top-center">
+        <span class="stat-chip">
+          <span class="label">SCORE</span>
+          <span id="score-val" class="val">0</span>
+        </span>
+        <span class="stat-chip">
+          <span class="label">STREAK</span>
+          <span id="streak-val" class="val">0</span>
+        </span>
+      </div>
+
+      <div class="top-right">
+        <button id="btn-lens" class="tool-btn" type="button" title="Toggle Orator Lens (L)">
+          ◎ LENS
+        </button>
+        <button id="btn-sweep" class="tool-btn" type="button" title="Acoustic Sweep (Space or Drag)">
+          ⚡ SWEEP
+        </button>
+        <button id="btn-archive" class="tool-btn" type="button" title="Open Masterclass Archive">
+          ★ ARCHIVE
+        </button>
+        <button id="btn-guide" class="tool-btn" type="button" title="Lab Guide">
+          ?
+        </button>
+        <button id="btn-mute" class="tool-btn" type="button" title="Mute / Unmute (M)">
+          ♪ ON
+        </button>
+      </div>
+    </header>
+
+    <!-- Middle Stage: Open Oscilloscope + Audience Resonance VU Meter -->
+    <div id="stage-row" class="stage-row hidden">
+      <div class="scope-overlay-hud">
+        <button id="static-banner" class="static-banner interactive hidden" type="button">
+          ⚡ JARGON STATIC — SWIPE ACROSS OR TAP TO SWEEP
+        </button>
+        <div id="toast-banner" class="toast-banner hidden"></div>
+      </div>
+
+      <aside class="vu-panel interactive" aria-label="Audience Resonance Meter">
+        <div class="vu-title">AUDIENCE<br>RESONANCE</div>
+        <div class="vu-peak-tag">PEAK 80%</div>
+        <div class="vu-track">
+          <div class="vu-peak-zone"></div>
+          <div id="vu-fill" class="vu-fill" style="height: 45%"></div>
+        </div>
+        <div id="vu-value" class="vu-value">45%</div>
+      </aside>
+    </div>
+
+    <!-- Lower Broadcast Console Deck -->
+    <section id="console-deck" class="console-deck interactive hidden">
+      <div class="console-card">
+        <div class="card-header">
+          <span id="transcript-kicker" class="card-kicker">LIVE SPEECH TRANSCRIPT</span>
+          <span id="step-instruction" class="step-instruction">Highlight the pattern, then classify the scheme</span>
+        </div>
+        <div id="transcript-box" class="transcript-box"></div>
+        <div id="flat-line-box" class="flat-line-box hidden">
+          <div id="flat-line-label" class="flat-line-label">FLAT LINE TO UPGRADE</div>
+          <div id="flat-line-text" class="flat-line-text"></div>
+        </div>
+      </div>
+
+      <div class="console-card">
+        <div class="card-header">
+          <span id="deck-kicker" class="card-kicker">RHETORICAL SCHEME PADS</span>
+          <span id="deck-sub" class="step-instruction">Select matching device</span>
+        </div>
+        <div id="deck-body"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay" class="modal-overlay">
+    <div class="title-card">
+      <img src="assets/sprites/masterclass_seal.png" alt="Cadence Wave Lab Seal" class="seal-img">
+      <div class="brand-kicker">ACOUSTICS &amp; RHETORIC BROADCAST STUDIO</div>
+      <h1 class="game-title">CADENCE WAVE LAB</h1>
+      <p class="game-subtitle">
+        Visualize speech cadence as glowing symmetry waves. Master Anaphora, Antithesis, Parallelism, Chiasmus, and Rhetorical Questions to earn a Standing Ovation.
+      </p>
+      <div class="pill-steps">
+        <div class="pill-step">
+          <strong>1. Highlight &amp; Classify</strong>
+          <span>Tap the syntactic pattern in the transcript, then press the matching Scheme Pad.</span>
+        </div>
+        <div class="pill-step">
+          <strong>2. Harmonic Ripple</strong>
+          <span>Swap flat prose for rhythmic revisions to turn jagged waves into golden symmetry.</span>
+        </div>
+        <div class="pill-step">
+          <strong>3. Sweep &amp; Orator Lens</strong>
+          <span>Swipe across Jargon Static to clear noise, and toggle Orator Lens to reveal hidden mirrors.</span>
+        </div>
+      </div>
+      <div class="cta-row">
+        <button id="btn-start" class="primary-cta" type="button">ENTER STUDIO</button>
+        <button id="btn-title-archive" class="secondary-cta" type="button">MASTERCLASS ARCHIVE (0)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Standing Ovation / Rehearsal Complete Overlay -->
+  <div id="ovation-overlay" class="modal-overlay hidden">
+    <div class="title-card">
+      <img src="assets/sprites/masterclass_seal.png" alt="Masterclass Seal" class="seal-img">
+      <div id="ovation-kicker" class="brand-kicker">PEAK ZONE ACHIEVED — STANDING OVATION</div>
+      <h2 id="ovation-title" class="game-title">MASTERCLASS ARCHIVED</h2>
+      <p id="ovation-subtitle" class="game-subtitle">
+        The auditorium rises as your golden cadence waves resonate across the hall.
+      </p>
+      <div class="ovation-stats">
+        <div class="ovation-stat">
+          <div class="s-label">RESONANCE</div>
+          <div id="ov-resonance" class="s-val">92%</div>
+        </div>
+        <div class="ovation-stat">
+          <div class="s-label">SCORE</div>
+          <div id="ov-score" class="s-val">1,450</div>
+        </div>
+        <div class="ovation-stat">
+          <div class="s-label">ARCHIVE STATUS</div>
+          <div id="ov-status" class="s-val">MASTERCLASS</div>
+        </div>
+      </div>
+      <div id="ov-transcript" class="archive-list"></div>
+      <div class="cta-row">
+        <button id="btn-next-rehearsal" class="primary-cta" type="button">NEXT REHEARSAL</button>
+        <button id="btn-replay-rehearsal" class="secondary-cta" type="button">RE-TUNE</button>
+        <button id="btn-ov-archive" class="secondary-cta" type="button">VIEW ARCHIVE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Masterclass Archive Modal -->
+  <div id="archive-overlay" class="modal-overlay hidden">
+    <div class="title-card">
+      <div class="brand-kicker">STUDIO VAULT</div>
+      <h2 class="game-title" style="font-size: 32px;">MASTERCLASS ARCHIVE</h2>
+      <p class="game-subtitle" style="font-size: 14px;">
+        Rehearsals completed at 80%+ Audience Resonance are permanently archived here.
+      </p>
+      <div id="archive-list" class="archive-list"></div>
+      <div class="cta-row">
+        <button id="btn-close-archive" class="primary-cta" type="button">RETURN TO STUDIO</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Studio Guide Modal -->
+  <div id="guide-overlay" class="modal-overlay hidden">
+    <div class="title-card">
+      <div class="brand-kicker">ENGINEER'S FIELD GUIDE</div>
+      <h2 class="game-title" style="font-size: 30px;">RHETORICAL SCHEMES</h2>
+      <div class="archive-list">
+        <div class="archive-item">
+          <div class="archive-item-title">ANAPHORA — Repeated Openings</div>
+          <div class="archive-lines">Repeats the same opening words across consecutive clauses for rising momentum.</div>
+        </div>
+        <div class="archive-item">
+          <div class="archive-item-title">ANTITHESIS — Sharp Contrast</div>
+          <div class="archive-lines">Places opposing ideas in balanced grammatical tension ("not by X, but by Y").</div>
+        </div>
+        <div class="archive-item">
+          <div class="archive-item-title">PARALLELISM — Balanced Structure</div>
+          <div class="archive-lines">Uses matching grammatical forms across a series for effortless flow.</div>
+        </div>
+        <div class="archive-item">
+          <div class="archive-item-title">CHIASMUS — Mirrored Reversal</div>
+          <div class="archive-lines">Inverts key terms in an AB → BA mirror ("city shapes citizens / citizens reshape city").</div>
+        </div>
+        <div class="archive-item">
+          <div class="archive-item-title">RHETORICAL QUESTION — Persuasive Inquiry</div>
+          <div class="archive-lines">Poses a compelling question whose implied answer persuades the audience.</div>
+        </div>
+      </div>
+      <div class="cta-row">
+        <button id="btn-close-guide" class="primary-cta" type="button">GOT IT</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

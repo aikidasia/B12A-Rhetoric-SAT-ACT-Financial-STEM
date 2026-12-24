@@ -1,0 +1,837 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Charting the Allegory</title>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #0D1E30;
+      color: #F4E9D2;
+      font-family: 'Spectral', Georgia, serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: block;
+      touch-action: none;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ================= TITLE OVERLAY ================= */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+        max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+      background: radial-gradient(circle at 50% 45%, rgba(15, 29, 44, 0.56), rgba(10, 18, 28, 0.82));
+      backdrop-filter: blur(2px);
+    }
+
+    .title-card {
+      width: min(520px, 94vw);
+      background: linear-gradient(180deg, rgba(244, 232, 204, 0.96) 0%, rgba(229, 210, 170, 0.96) 100%);
+      color: #2A1B0E;
+      border: 2px solid #9F7836;
+      border-radius: 10px;
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.55), inset 0 0 0 4px rgba(159, 120, 54, 0.24);
+      padding: 24px 28px 22px;
+      text-align: center;
+      position: relative;
+    }
+
+    .title-emblem {
+      width: 68px;
+      height: 68px;
+      margin: 0 auto 8px;
+      display: block;
+      filter: drop-shadow(0 4px 8px rgba(42, 27, 14, 0.35));
+    }
+
+    .title-kicker {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #7A5423;
+      margin-bottom: 4px;
+    }
+
+    .title-card h1 {
+      font-size: clamp(28px, 4.4vw, 40px);
+      line-height: 1.1;
+      font-weight: 700;
+      color: #211408;
+      margin-bottom: 8px;
+    }
+
+    .title-premise {
+      font-size: 15px;
+      line-height: 1.45;
+      color: #44301C;
+      margin: 0 auto 18px;
+      max-width: 44ch;
+    }
+
+    .btn-primary {
+      font-family: 'Spectral', Georgia, serif;
+      font-weight: 700;
+      font-size: 17px;
+      letter-spacing: 0.03em;
+      color: #FFF7E6;
+      background: linear-gradient(180deg, #1E4D74 0%, #113250 100%);
+      border: 1.5px solid #C89F52;
+      border-radius: 7px;
+      padding: 11px 28px;
+      min-height: 44px;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(14, 34, 54, 0.38);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.12);
+    }
+
+    .btn-primary:active {
+      transform: translateY(1px);
+    }
+
+    /* ================= HUD ROOT ================= */
+    #hud-root {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    /* Top Bar */
+    .hud-top {
+      pointer-events: auto;
+      height: 58px;
+      padding: 0 max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1.5px solid rgba(201, 162, 85, 0.45);
+      background: linear-gradient(180deg, rgba(28, 21, 15, 0.96) 0%, rgba(20, 16, 12, 0.92) 100%);
+    }
+
+    .map-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .map-pill {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11.5px;
+      padding: 6px 11px;
+      min-height: 36px;
+      border-radius: 6px;
+      border: 1px solid rgba(201, 162, 85, 0.35);
+      background: rgba(244, 232, 204, 0.08);
+      color: #E5D4B3;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .map-pill:hover:not(:disabled) {
+      background: rgba(244, 232, 204, 0.16);
+      border-color: rgba(232, 195, 114, 0.7);
+    }
+
+    .map-pill.active {
+      background: linear-gradient(180deg, #C79A46 0%, #996F26 100%);
+      color: #1A1108;
+      font-weight: 700;
+      border-color: #F3D998;
+    }
+
+    .map-pill.completed:not(.active) {
+      border-color: rgba(108, 224, 174, 0.55);
+      color: #B6F2D6;
+    }
+
+    .map-pill.locked {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .hud-center {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex: 1;
+      justify-content: center;
+      min-width: 0;
+    }
+
+    .stat-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    .stat-label {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #C7B28A;
+    }
+
+    .integrity-bar {
+      width: 92px;
+      height: 8px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(201, 162, 85, 0.4);
+      overflow: hidden;
+    }
+
+    #integrity-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #5AC896, #94E8C0);
+      transition: width 0.25s ease, background 0.25s ease;
+    }
+
+    #integrity-fill.warn {
+      background: linear-gradient(90deg, #D99B38, #F4C963);
+    }
+
+    #integrity-fill.low {
+      background: linear-gradient(90deg, #C74636, #E57A5C);
+    }
+
+    .stat-val {
+      font-family: 'SpaceMono', monospace;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #FFF4DC;
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .hud-btn {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11.5px;
+      padding: 6px 12px;
+      min-height: 36px;
+      min-width: 38px;
+      border-radius: 6px;
+      border: 1px solid rgba(140, 212, 248, 0.45);
+      background: rgba(18, 56, 88, 0.85);
+      color: #E6F6FF;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: background 0.15s ease;
+    }
+
+    .hud-btn:hover {
+      background: rgba(28, 76, 118, 0.95);
+    }
+
+    .codex-badge {
+      background: rgba(232, 195, 114, 0.22);
+      color: #F6D888;
+      border: 1px solid rgba(232, 195, 114, 0.45);
+      border-radius: 99px;
+      padding: 1px 6px;
+      font-size: 10.5px;
+    }
+
+    /* Bottom Marginalia & Action Bar */
+    .hud-bottom {
+      pointer-events: auto;
+      height: 74px;
+      padding: 8px max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      border-top: 1.5px solid rgba(132, 206, 245, 0.35);
+      background: linear-gradient(180deg, rgba(11, 27, 44, 0.96) 0%, rgba(8, 19, 32, 0.98) 100%);
+    }
+
+    .marginalia-box {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
+    }
+
+    .marginalia-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: nowrap;
+      overflow: hidden;
+    }
+
+    .marginalia-badge {
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      padding: 2px 7px;
+      border-radius: 4px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .marginalia-badge.tone-neutral {
+      background: rgba(201, 162, 85, 0.2);
+      color: #EED59D;
+      border: 1px solid rgba(201, 162, 85, 0.4);
+    }
+
+    .marginalia-badge.tone-surface {
+      background: rgba(235, 211, 161, 0.24);
+      color: #F7E5BC;
+      border: 1px solid rgba(235, 211, 161, 0.55);
+    }
+
+    .marginalia-badge.tone-allegory {
+      background: rgba(110, 208, 248, 0.2);
+      color: #A6E4FF;
+      border: 1px solid rgba(110, 208, 248, 0.5);
+    }
+
+    .marginalia-badge.tone-success {
+      background: rgba(88, 208, 152, 0.22);
+      color: #9FF5CC;
+      border: 1px solid rgba(88, 208, 152, 0.55);
+    }
+
+    .marginalia-badge.tone-error {
+      background: rgba(226, 102, 74, 0.24);
+      color: #FFB49E;
+      border: 1px solid rgba(226, 102, 74, 0.55);
+    }
+
+    #marginalia-title {
+      font-weight: 700;
+      font-size: 15px;
+      color: #FFF5DF;
+      white-space: nowrap;
+    }
+
+    #marginalia-clue {
+      font-size: 13.5px;
+      line-height: 1.3;
+      color: #C7DCEB;
+      white-space: normal;
+      overflow-wrap: break-word;
+    }
+
+    .bottom-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .btn-secondary {
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      padding: 8px 13px;
+      min-height: 42px;
+      border-radius: 6px;
+      border: 1px solid rgba(164, 214, 242, 0.35);
+      background: rgba(255, 255, 255, 0.06);
+      color: #D2E6F5;
+      cursor: pointer;
+    }
+
+    .btn-secondary:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+    }
+
+    .btn-verify {
+      font-family: 'Spectral', Georgia, serif;
+      font-weight: 700;
+      font-size: 15.5px;
+      padding: 8px 20px;
+      min-height: 44px;
+      border-radius: 7px;
+      border: 1.5px solid #F3D998;
+      background: linear-gradient(180deg, #C79A46 0%, #9A6D22 100%);
+      color: #1A1006;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+      transition: filter 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-verify:hover:not(:disabled) {
+      filter: brightness(1.1);
+    }
+
+    .btn-verify:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn-verify:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    /* ================= MODALS (CODEX & MAP COMPLETE) ================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(7, 15, 24, 0.78);
+      backdrop-filter: blur(3px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .codex-card {
+      width: min(680px, 95vw);
+      max-height: min(86dvh, 660px);
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(180deg, #F5E9CE 0%, #E7D4AC 100%);
+      color: #2B1B0E;
+      border: 2px solid #9F7836;
+      border-radius: 10px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+      overflow: hidden;
+    }
+
+    .codex-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px;
+      background: #1A3652;
+      color: #F6ECD6;
+      border-bottom: 2px solid #C89F52;
+    }
+
+    .codex-header h2 {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .codex-close {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(243, 217, 152, 0.5);
+      color: #FFF4DC;
+      border-radius: 6px;
+      padding: 6px 12px;
+      min-height: 36px;
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .codex-tabs {
+      display: flex;
+      gap: 6px;
+      padding: 10px 18px;
+      background: rgba(122, 84, 35, 0.12);
+      border-bottom: 1px solid rgba(122, 84, 35, 0.28);
+      flex-wrap: wrap;
+    }
+
+    .codex-tab {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11.5px;
+      padding: 6px 12px;
+      border-radius: 5px;
+      border: 1px solid rgba(122, 84, 35, 0.35);
+      background: rgba(255, 250, 236, 0.65);
+      color: #4B331C;
+      cursor: pointer;
+    }
+
+    .codex-tab.active {
+      background: #1B3D5E;
+      color: #F7E8C6;
+      border-color: #C89F52;
+    }
+
+    .codex-body {
+      padding: 18px 22px 22px;
+      overflow-y: auto;
+      line-height: 1.55;
+      font-size: 15px;
+    }
+
+    .codex-era {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #7D5524;
+    }
+
+    .codex-entry-title {
+      font-size: 24px;
+      margin: 2px 0;
+      color: #1F1308;
+    }
+
+    .codex-entry-subtitle {
+      font-size: 14px;
+      color: #5C4124;
+      margin-bottom: 12px;
+    }
+
+    .codex-epigraph {
+      font-style: italic;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      background: rgba(27, 61, 94, 0.08);
+      border-left: 3px solid #1B3D5E;
+      color: #1D344C;
+    }
+
+    .codex-prose p {
+      margin-bottom: 11px;
+    }
+
+    .codex-summary {
+      margin: 14px 0;
+      padding: 11px 14px;
+      background: rgba(159, 120, 54, 0.14);
+      border: 1px solid rgba(159, 120, 54, 0.38);
+      border-radius: 6px;
+      font-size: 14px;
+    }
+
+    .codex-pairs-heading {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #6B481F;
+      margin-bottom: 8px;
+    }
+
+    .codex-pairs {
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 6px;
+    }
+
+    .codex-pairs li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px;
+      background: rgba(255, 250, 238, 0.72);
+      border: 1px solid rgba(122, 84, 35, 0.28);
+      border-radius: 5px;
+      font-size: 13.5px;
+    }
+
+    .pair-surface {
+      font-weight: 700;
+      color: #3D2410;
+    }
+
+    .pair-arrow {
+      color: #8C6329;
+    }
+
+    .pair-allegory {
+      font-weight: 700;
+      color: #144166;
+    }
+
+    .codex-locked {
+      text-align: center;
+      padding: 28px 16px;
+    }
+
+    .codex-wax-seal {
+      display: inline-block;
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      padding: 6px 14px;
+      border-radius: 99px;
+      background: #7A2323;
+      color: #FCE6C4;
+      border: 1.5px solid #D9A758;
+      margin-bottom: 12px;
+    }
+
+    /* Map Complete Modal */
+    .complete-card {
+      width: min(460px, 92vw);
+      background: linear-gradient(180deg, #F5E9CE 0%, #E4CFA3 100%);
+      color: #26180B;
+      border: 2px solid #C89F52;
+      border-radius: 10px;
+      padding: 24px 26px;
+      text-align: center;
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.6);
+    }
+
+    .complete-rank {
+      display: inline-block;
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      padding: 4px 12px;
+      border-radius: 99px;
+      background: #1A3C5C;
+      color: #F4D890;
+      margin-bottom: 8px;
+    }
+
+    .complete-card h2 {
+      font-size: 24px;
+      margin-bottom: 6px;
+    }
+
+    .complete-stat {
+      font-family: 'SpaceMono', monospace;
+      font-size: 13px;
+      color: #2B6D47;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .complete-unlock {
+      font-size: 15px;
+      color: #46311D;
+      margin-bottom: 18px;
+    }
+
+    .complete-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    /* ================= COMPACT / MOBILE LANDSCAPE ================= */
+    @media (max-height: 480px), (max-width: 760px) {
+      .hud-top {
+        height: 48px;
+        padding: 0 10px;
+        gap: 6px;
+      }
+
+      .map-pill {
+        font-size: 10.5px;
+        padding: 4px 8px;
+        min-height: 32px;
+      }
+
+      .integrity-bar {
+        width: 56px;
+      }
+
+      .stat-label {
+        display: none;
+      }
+
+      .hud-bottom {
+        height: 58px;
+        padding: 6px 10px;
+        gap: 8px;
+      }
+
+      #marginalia-title {
+        font-size: 13px;
+      }
+
+      #marginalia-clue {
+        font-size: 12px;
+        line-height: 1.2;
+      }
+
+      .btn-verify {
+        font-size: 13.5px;
+        padding: 6px 14px;
+        min-height: 40px;
+      }
+
+      .btn-secondary {
+        font-size: 11px;
+        padding: 6px 10px;
+        min-height: 40px;
+      }
+
+      .title-card {
+        padding: 16px 20px;
+      }
+
+      .title-emblem {
+        width: 48px;
+        height: 48px;
+        margin-bottom: 4px;
+      }
+
+      .title-premise {
+        font-size: 13.5px;
+        margin-bottom: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas" aria-label="Charting the Allegory dual-plane literary map"></canvas>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <img class="title-emblem" src="assets/sprites/compass_seal.png" alt="Cartographer compass rose">
+      <div class="title-kicker">Dual-Plane Literary Cartography</div>
+      <h1>Charting the Allegory</h1>
+      <p class="title-premise">
+        Link surface characters, settings, and plot turns on the parchment map to their hidden political and philosophical counterparts on the blueprint radar below.
+      </p>
+      <button id="btn-start" class="btn-primary" type="button">Begin Charting</button>
+    </div>
+  </div>
+
+  <!-- Live Gameplay HUD -->
+  <div id="hud-root" class="hidden">
+    <header class="hud-top">
+      <div id="map-tabs" class="map-tabs" role="tablist" aria-label="Allegorical maps"></div>
+
+      <div class="hud-center">
+        <div class="stat-group" title="Conceit Integrity">
+          <span class="stat-label">Integrity</span>
+          <div class="integrity-bar"><div id="integrity-fill"></div></div>
+          <span id="integrity-value" class="stat-val">100%</span>
+        </div>
+        <div class="stat-group" title="Verified Correspondences">
+          <span class="stat-label">Links</span>
+          <span id="links-counter" class="stat-val">0/6</span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="btn-codex" class="hud-btn" type="button">
+          Codex <span id="codex-count" class="codex-badge">0/3</span>
+        </button>
+        <button id="btn-mute" class="hud-btn" type="button" aria-label="Mute audio">Audio</button>
+      </div>
+    </header>
+
+    <footer class="hud-bottom">
+      <div class="marginalia-box">
+        <div class="marginalia-head">
+          <span id="marginalia-badge" class="marginalia-badge tone-neutral">MARGINALIA · GUIDE</span>
+          <span id="marginalia-title">The Ship in the Tempest</span>
+        </div>
+        <div id="marginalia-clue">
+          Click or drag a Surface node to its Allegorical counterpart, then Verify Links.
+        </div>
+      </div>
+
+      <div class="bottom-controls">
+        <button id="btn-clear" class="btn-secondary" type="button" disabled>Clear</button>
+        <button id="btn-verify" class="btn-verify" type="button" disabled>Verify Links</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Historical Source Text Codex Modal -->
+  <div id="codex-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Historical Codex">
+    <div class="codex-card">
+      <div class="codex-header">
+        <h2>Cartographer’s Codex</h2>
+        <button id="btn-codex-close" class="codex-close" type="button">Close</button>
+      </div>
+      <div id="codex-tabs" class="codex-tabs"></div>
+      <div id="codex-body" class="codex-body"></div>
+    </div>
+  </div>
+
+  <!-- Map Complete Modal -->
+  <div id="complete-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Map Complete">
+    <div class="complete-card">
+      <div id="complete-rank" class="complete-rank">Master Cartographer</div>
+      <h2 id="complete-title">The Ship in the Tempest — Charted</h2>
+      <div id="complete-integrity" class="complete-stat">100% Conceit Integrity</div>
+      <p id="complete-unlock" class="complete-unlock">Unlocked Source Text</p>
+      <div class="complete-actions">
+        <button id="btn-complete-codex" class="btn-primary" type="button">Read in Codex</button>
+        <button id="btn-complete-next" class="btn-verify" type="button">Next Map →</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
