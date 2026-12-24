@@ -1,0 +1,1023 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Edit the Spin — Documentary Editing Suite</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-0: #090d14;
+      --bg-1: #101724;
+      --bg-2: #172032;
+      --bg-3: #1f2b42;
+      --border: #283754;
+      --border-hi: #3b527c;
+      --text: #e6eefb;
+      --text-dim: #93a7c7;
+      --cyan: #22d3ee;
+      --cyan-soft: rgba(34, 211, 238, 0.16);
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.16);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.16);
+      --coral: #fb7185;
+      --coral-soft: rgba(251, 113, 133, 0.16);
+      --purple: #a78bfa;
+      --font-ui: 'Chakra Petch', system-ui, sans-serif;
+      --font-mono: 'Space Mono', ui-monospace, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-0);
+      color: var(--text);
+      font-family: var(--font-ui);
+      user-select: none;
+    }
+
+    #app {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    }
+
+    /* TOP BAR */
+    .topbar {
+      height: 44px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 0 14px;
+      background: linear-gradient(180deg, #131b2b 0%, #0d131f 100%);
+      border-bottom: 1px solid var(--border);
+      z-index: 10;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .rec-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--coral);
+      box-shadow: 0 0 10px var(--coral);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: 0.08em;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .brand-sub {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-dim);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hud-meters {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-shrink: 0;
+    }
+
+    .meter-pill {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 10px;
+      background: var(--bg-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 12px;
+    }
+
+    .meter-label {
+      color: var(--text-dim);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      font-size: 11px;
+    }
+
+    .meter-bar-wrap {
+      width: 66px;
+      height: 7px;
+      background: #0a0f18;
+      border-radius: 4px;
+      overflow: hidden;
+      border: 1px solid #22304a;
+    }
+
+    .meter-bar-fill {
+      height: 100%;
+      transition: width 0.25s ease;
+    }
+
+    .meter-val {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 12px;
+      min-width: 34px;
+      text-align: right;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.04em;
+      border: 1px solid var(--border-hi);
+      background: var(--bg-2);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 6px 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.15s, border-color 0.15s, transform 0.08s, box-shadow 0.15s;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--bg-3);
+      border-color: var(--cyan);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
+      border-color: #38bdf8;
+      color: #ffffff;
+      box-shadow: 0 0 14px rgba(14, 165, 233, 0.35);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, #38bdf8 0%, #0ea5e9 100%);
+    }
+
+    .btn-emerald {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      border-color: #34d399;
+      color: #041b13;
+      box-shadow: 0 0 16px rgba(52, 211, 153, 0.4);
+    }
+
+    .btn-emerald:hover:not(:disabled) {
+      background: linear-gradient(135deg, #34d399 0%, #10b981 100%);
+    }
+
+    .btn-coral {
+      background: linear-gradient(135deg, #e11d48 0%, #be123c 100%);
+      border-color: #fb7185;
+      color: #ffffff;
+    }
+
+    .btn-coral:hover:not(:disabled) {
+      background: linear-gradient(135deg, #fb7185 0%, #e11d48 100%);
+    }
+
+    .btn-icon {
+      padding: 6px 9px;
+      min-width: 34px;
+    }
+
+    /* MAIN WORKSPACE (UPPER: MONITOR + INSPECTOR) */
+    .workspace-upper {
+      flex: 1 1 54%;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1.38fr) minmax(270px, 0.92fr);
+      gap: 10px;
+      padding: 10px 12px 6px 12px;
+      overflow: hidden;
+    }
+
+    .panel {
+      background: var(--bg-1);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .panel-header {
+      height: 30px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+      background: var(--bg-2);
+      border-bottom: 1px solid var(--border);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--text-dim);
+      text-transform: uppercase;
+    }
+
+    .monitor-stage {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
+      background: #05080e;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    #monitorCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    .transport-bar {
+      height: 40px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 0 10px;
+      background: #0d131f;
+      border-top: 1px solid var(--border);
+    }
+
+    .transport-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .timecode {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--amber);
+      background: #070b12;
+      border: 1px solid var(--border);
+      padding: 3px 8px;
+      border-radius: 4px;
+      letter-spacing: 0.05em;
+    }
+
+    .seg-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--bg-2);
+      color: var(--cyan);
+      white-space: nowrap;
+    }
+
+    /* INSPECTOR PANEL */
+    .inspector-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .insp-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .insp-seg-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .status-chip {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 99px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      white-space: nowrap;
+    }
+
+    .chip-unflagged {
+      background: var(--amber-soft);
+      color: var(--amber);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+    }
+
+    .chip-flagged {
+      background: var(--coral-soft);
+      color: var(--coral);
+      border: 1px solid rgba(251, 113, 133, 0.5);
+    }
+
+    .chip-balanced {
+      background: var(--emerald-soft);
+      color: var(--emerald);
+      border: 1px solid rgba(52, 211, 153, 0.5);
+    }
+
+    .feedback-box {
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      line-height: 1.42;
+      background: #0d1422;
+      border: 1px solid var(--border);
+      color: #c9d8f0;
+    }
+
+    .feedback-box.is-warning {
+      background: rgba(251, 113, 133, 0.1);
+      border-color: rgba(251, 113, 133, 0.45);
+      color: #ffd7de;
+    }
+
+    .feedback-box.is-clean {
+      background: rgba(52, 211, 153, 0.1);
+      border-color: rgba(52, 211, 153, 0.45);
+      color: #d1fae5;
+    }
+
+    .flag-action-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .flag-action-row .btn {
+      flex: 1;
+    }
+
+    .track-swap-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .swap-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 9px;
+      background: #0e1524;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+
+    .swap-card.is-swapped {
+      border-color: rgba(52, 211, 153, 0.5);
+      background: rgba(16, 185, 129, 0.08);
+    }
+
+    .swap-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .swap-track-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .swap-clip-label {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text);
+      margin-top: 1px;
+      line-height: 1.25;
+    }
+
+    .swap-btn {
+      padding: 6px 10px;
+      font-size: 11.5px;
+      flex-shrink: 0;
+    }
+
+    /* TIMELINE LOWER SECTION */
+    .workspace-lower {
+      flex: 1 1 46%;
+      min-height: 175px;
+      padding: 4px 12px 10px 12px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .timeline-shell {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 148px minmax(0, 1fr);
+      background: var(--bg-1);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .track-headers {
+      display: flex;
+      flex-direction: column;
+      background: #0d1320;
+      border-right: 1px solid var(--border);
+    }
+
+    .ruler-corner {
+      height: 28px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-dim);
+      background: var(--bg-2);
+      border-bottom: 1px solid var(--border);
+      letter-spacing: 0.06em;
+    }
+
+    .track-header-row {
+      flex: 1 1 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 5px;
+      padding: 4px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .track-header-row:last-child {
+      border-bottom: none;
+    }
+
+    .track-name {
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .track-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+
+    .sm-group {
+      display: flex;
+      gap: 5px;
+    }
+
+    .sm-btn {
+      flex: 1;
+      height: 24px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      border-radius: 4px;
+      border: 1px solid var(--border-hi);
+      background: var(--bg-2);
+      color: var(--text-dim);
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+
+    .sm-btn.solo-on {
+      background: var(--amber);
+      border-color: #fde68a;
+      color: #161002;
+      box-shadow: 0 0 10px rgba(251, 191, 36, 0.45);
+    }
+
+    .sm-btn.mute-on {
+      background: var(--coral);
+      border-color: #fecdd3;
+      color: #21050b;
+      box-shadow: 0 0 10px rgba(251, 113, 133, 0.45);
+    }
+
+    .timeline-canvas-wrap {
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+      background: #080c14;
+    }
+
+    #timelineCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    /* OVERLAYS: TITLE & DATABASE COMPLETE */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 10, 18, 0.82);
+      backdrop-filter: blur(7px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 50;
+    }
+
+    .overlay-backdrop.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      width: min(580px, 100%);
+      max-height: 92dvh;
+      overflow-y: auto;
+      background: linear-gradient(165deg, #131d2f 0%, #0b111d 100%);
+      border: 1px solid var(--border-hi);
+      border-radius: 14px;
+      padding: 24px 26px;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(34, 211, 238, 0.15);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-kicker {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--cyan);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    .modal-title {
+      font-size: clamp(26px, 4vw, 38px);
+      font-weight: 700;
+      line-height: 1.08;
+      letter-spacing: 0.03em;
+      color: #ffffff;
+    }
+
+    .modal-desc {
+      font-size: 14.5px;
+      line-height: 1.5;
+      color: #c2d3ee;
+    }
+
+    .pill-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .step-pill {
+      background: rgba(15, 23, 38, 0.88);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+    }
+
+    .step-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--amber);
+      margin-bottom: 3px;
+    }
+
+    .step-text {
+      font-size: 12.5px;
+      line-height: 1.35;
+      color: var(--text);
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .modal-actions .btn {
+      flex: 1;
+      padding: 12px 18px;
+      font-size: 15px;
+    }
+
+    .db-compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .db-box {
+      padding: 12px;
+      border-radius: 8px;
+      background: #0c1320;
+      border: 1px solid var(--border);
+    }
+
+    .db-box.after {
+      border-color: var(--emerald);
+      background: rgba(16, 185, 129, 0.09);
+    }
+
+    .db-box-head {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+
+    .db-stat {
+      font-size: 13px;
+      color: var(--text);
+      margin-top: 3px;
+    }
+
+    .toast-banner {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      background: rgba(13, 20, 34, 0.96);
+      border: 1px solid var(--cyan);
+      color: var(--text);
+      padding: 7px 16px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 40;
+      max-width: 88vw;
+      text-align: center;
+    }
+
+    .toast-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* COMPACT / MOBILE LANDSCAPE (844x390 and narrow editor panes) */
+    @media (max-width: 900px) {
+      .brand-sub { display: none; }
+      .meter-bar-wrap { width: 44px; }
+      .workspace-upper {
+        grid-template-columns: minmax(0, 1.15fr) minmax(240px, 0.95fr);
+        padding: 6px 8px 4px 8px;
+        gap: 6px;
+      }
+      .workspace-lower {
+        padding: 2px 8px 6px 8px;
+        min-height: 135px;
+      }
+      .timeline-shell {
+        grid-template-columns: 118px minmax(0, 1fr);
+      }
+      .topbar {
+        height: 40px;
+        padding: 0 8px;
+      }
+      .meter-pill {
+        padding: 3px 6px;
+        gap: 5px;
+      }
+    }
+
+    body.modal-open .topbar,
+    body.modal-open .panel-header,
+    body.modal-open .transport-bar,
+    body.modal-open .inspector-body,
+    body.modal-open .track-headers {
+      visibility: hidden;
+    }
+
+    @media (max-height: 450px) {
+      .topbar { height: 34px; }
+      .panel-header { height: 22px; font-size: 10px; }
+      .transport-bar { height: 30px; }
+      .workspace-upper {
+        flex: 0 0 52%;
+        padding: 4px 8px 3px 8px;
+      }
+      .workspace-lower {
+        flex: 1 1 48%;
+        min-height: 0;
+        padding: 2px 8px 4px 8px;
+      }
+      .timeline-shell {
+        grid-template-columns: 164px minmax(0, 1fr);
+      }
+      .ruler-corner { height: 22px; font-size: 9px; }
+      .track-header-row {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        padding: 2px 6px;
+        gap: 4px;
+      }
+      .track-name {
+        font-size: 10px;
+        white-space: nowrap;
+        gap: 4px;
+      }
+      .sm-group { gap: 3px; flex-shrink: 0; }
+      .sm-btn {
+        width: 22px;
+        height: 22px;
+        flex: 0 0 22px;
+        font-size: 10px;
+      }
+      .inspector-body { padding: 5px 8px; gap: 4px; }
+      .feedback-box { padding: 5px 7px; font-size: 11px; line-height: 1.3; }
+      .swap-card { padding: 4px 6px; }
+      .swap-clip-label { font-size: 11px; }
+      .btn { padding: 4px 8px; font-size: 11px; min-height: 26px; }
+      .modal-card { padding: 14px 18px; gap: 8px; }
+      .pill-row { gap: 6px; }
+      .step-pill { padding: 6px 8px; }
+    }
+  </style>
+</head>
+<body class="modal-open">
+  <div id="app">
+    <!-- TOP HEADER BAR -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="rec-dot" aria-hidden="true"></span>
+        <span class="brand-title">EDIT THE SPIN</span>
+        <span class="brand-sub">AUDIT // LUMINA AI 60s SPOT</span>
+      </div>
+
+      <div class="hud-meters">
+        <div class="meter-pill" title="Emotional Spin / Persuasion Bias">
+          <span class="meter-label">SPIN</span>
+          <div class="meter-bar-wrap">
+            <div id="spinBarFill" class="meter-bar-fill" style="width:84%; background:var(--coral);"></div>
+          </div>
+          <span id="spinVal" class="meter-val" style="color:var(--coral);">84%</span>
+        </div>
+
+        <div class="meter-pill" title="Documentary Transparency &amp; Balance">
+          <span class="meter-label">BALANCE</span>
+          <div class="meter-bar-wrap">
+            <div id="balanceBarFill" class="meter-bar-fill" style="width:16%; background:var(--emerald);"></div>
+          </div>
+          <span id="balanceVal" class="meter-val" style="color:var(--emerald);">16%</span>
+        </div>
+
+        <div class="meter-pill" title="Manipulations Flagged">
+          <span class="meter-label">FLAGS</span>
+          <span id="flagsVal" class="meter-val" style="color:var(--amber);">0/4</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="muteAllBtn" class="btn btn-icon" title="Toggle Audio">🔊</button>
+        <button id="publishBtn" class="btn btn-emerald" disabled>PUBLISH EDIT</button>
+      </div>
+    </header>
+
+    <!-- UPPER WORKSPACE: VIDEO PREVIEW MONITOR + MEDIA LITERACY INSPECTOR -->
+    <section class="workspace-upper">
+      <div class="panel">
+        <div class="panel-header">
+          <span>PROGRAM MONITOR // 16:9</span>
+          <span id="activeLayersTag" style="color:var(--cyan);">ALL 3 TRACKS LIVE</span>
+        </div>
+        <div class="monitor-stage">
+          <canvas id="monitorCanvas"></canvas>
+        </div>
+        <div class="transport-bar">
+          <div class="transport-group">
+            <button id="prevSegBtn" class="btn btn-icon" title="Previous Segment">⏮</button>
+            <button id="playPauseBtn" class="btn btn-primary">▶ PLAY</button>
+            <button id="nextSegBtn" class="btn btn-icon" title="Next Segment">⏭</button>
+          </div>
+          <span id="timecodeDisplay" class="timecode">00:00.0 / 01:00.0</span>
+          <span id="segmentBadge" class="seg-badge">SEG 1/5</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <span>RHETORIC INSPECTOR</span>
+          <span id="inspTimeRange" style="font-family:var(--font-mono);">00:00–00:12</span>
+        </div>
+        <div class="inspector-body">
+          <div class="insp-title-row">
+            <div id="inspSegTitle" class="insp-seg-name">1. The Launch Pitch</div>
+            <span id="inspStatusChip" class="status-chip chip-balanced">CLEAN</span>
+          </div>
+
+          <div id="inspFeedback" class="feedback-box">
+            Scrub the timeline or hit Play. Use Solo (S) and Mute (M) to isolate narration, visuals, and music to spot emotional manipulation.
+          </div>
+
+          <div class="flag-action-row">
+            <button id="flagBtn" class="btn btn-coral">⚑ FLAG MANIPULATION</button>
+          </div>
+
+          <div id="swapList" class="track-swap-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LOWER WORKSPACE: 3-TRACK SYNCHRONIZED TIMELINE & OSCILLOSCOPE -->
+    <section class="workspace-lower">
+      <div class="timeline-shell">
+        <div class="track-headers">
+          <div class="ruler-corner">TIMELINE 60s</div>
+
+          <div class="track-header-row">
+            <div class="track-name"><span class="track-dot" style="background:var(--cyan);"></span>SPOKEN SCRIPT</div>
+            <div class="sm-group">
+              <button class="sm-btn" data-track="script" data-mode="solo" title="Solo Spoken Script">S</button>
+              <button class="sm-btn" data-track="script" data-mode="mute" title="Mute Spoken Script">M</button>
+            </div>
+          </div>
+
+          <div class="track-header-row">
+            <div class="track-name"><span class="track-dot" style="background:var(--purple);"></span>VISUAL CUTAWAY</div>
+            <div class="sm-group">
+              <button class="sm-btn" data-track="visual" data-mode="solo" title="Solo Visual Cutaway">S</button>
+              <button class="sm-btn" data-track="visual" data-mode="mute" title="Mute Visual Cutaway">M</button>
+            </div>
+          </div>
+
+          <div class="track-header-row">
+            <div class="track-name"><span class="track-dot" style="background:var(--amber);"></span>MUSICAL SCORE</div>
+            <div class="sm-group">
+              <button class="sm-btn" data-track="music" data-mode="solo" title="Solo Musical Score">S</button>
+              <button class="sm-btn" data-track="music" data-mode="mute" title="Mute Musical Score">M</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="timeline-canvas-wrap">
+          <canvas id="timelineCanvas"></canvas>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- TOAST FEEDBACK -->
+  <div id="toastBanner" class="toast-banner"></div>
+
+  <!-- TITLE OVERLAY -->
+  <div id="titleOverlay" class="overlay-backdrop">
+    <div class="modal-card">
+      <div class="modal-kicker">MEDIA LITERACY EDITING SUITE // ARCHIVE AUDIT #648</div>
+      <h1 class="modal-title">EDIT THE SPIN</h1>
+      <p class="modal-desc">
+        Vanguard Labs just uploaded a slick 60-second commercial for <strong>Lumina AI</strong>.
+        Break down its three synchronized tracks—<strong>Spoken Script</strong>, <strong>Visual Cutaway</strong>, and <strong>Musical Score</strong>—to expose manipulative juxtaposition and replace the biased ad in the public database with a transparent documentary edit.
+      </p>
+      <div class="pill-row">
+        <div class="step-pill">
+          <div class="step-num">01 // ISOLATE</div>
+          <div class="step-text">Toggle Solo (S) &amp; Mute (M) on each track to hear how music and cuts steer emotion.</div>
+        </div>
+        <div class="step-pill">
+          <div class="step-num">02 // FLAG SPIN</div>
+          <div class="step-text">Inspect all 5 segments and flag the 4 manipulative juxtapositions hiding the truth.</div>
+        </div>
+        <div class="step-pill">
+          <div class="step-num">03 // RE-EDIT</div>
+          <div class="step-text">Swap biased clips for verified documentary footage, data, and neutral scoring, then publish!</div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="startAuditBtn" class="btn btn-primary">▶ OPEN EDITING SUITE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- COMPLETION / DATABASE REPLACEMENT OVERLAY -->
+  <div id="completeOverlay" class="overlay-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-kicker" style="color:var(--emerald);">DATABASE RECORD UPDATED // VERIFIED TRANSPARENT</div>
+      <h2 class="modal-title">BIASED AD REPLACED</h2>
+      <p class="modal-desc">
+        Your balanced 60-second documentary edit of <strong>Lumina AI</strong> has replaced Vanguard Labs' manipulative commercial in the public archive. Viewers now see real benchmarks, clear sources, and unmanipulated scoring.
+      </p>
+      <div class="db-compare">
+        <div class="db-box">
+          <div class="db-box-head" style="color:var(--coral);">ARCHIVED ORIGINAL (BIASED)</div>
+          <div class="db-stat">Persuasion Spin: <strong>84%</strong></div>
+          <div class="db-stat">Transparency: <strong>16%</strong></div>
+          <div class="db-stat">Status: <strong>Flagged &amp; Superseded</strong></div>
+        </div>
+        <div class="db-box after">
+          <div class="db-box-head" style="color:var(--emerald);">PUBLISHED EDIT (YOUR CUT)</div>
+          <div class="db-stat">Persuasion Spin: <strong id="finalSpinText">0%</strong></div>
+          <div class="db-stat">Transparency: <strong id="finalBalanceText">100%</strong></div>
+          <div class="db-stat">Manipulations Fixed: <strong id="finalFixesText">4/4</strong></div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="reviewTimelineBtn" class="btn">REVIEW TIMELINE</button>
+        <button id="restartAuditBtn" class="btn btn-primary">↺ AUDIT AGAIN</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

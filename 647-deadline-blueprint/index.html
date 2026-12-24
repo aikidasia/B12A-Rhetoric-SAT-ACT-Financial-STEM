@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Deadline Blueprint — Timed Essay Outline Architect</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <canvas id="bg-canvas"></canvas>
+
+  <div id="app" class="app-hidden">
+    <!-- TOP HUD BAR -->
+    <header class="hud-bar interactive">
+      <div class="hud-brand">
+        <div class="brand-mark">DB</div>
+        <div>
+          <div class="brand-title">DEADLINE BLUEPRINT</div>
+          <div class="brand-sub" id="hud-exam-tag">AP LANG · ARGUMENT</div>
+        </div>
+      </div>
+
+      <div class="hud-clock-group">
+        <div class="clock-pill" id="clock-pill">
+          <span class="clock-label" id="clock-label">SPRINT</span>
+          <span class="clock-value" id="clock-value">05:00</span>
+        </div>
+        <div class="mult-pill" id="mult-pill">1.25× BONUS</div>
+      </div>
+
+      <div class="hud-resources">
+        <div class="token-chip rev" title="Revision Tokens fix structural or grammar weaknesses">
+          <span>REV TOKENS</span>
+          <span class="token-count" id="rev-count">3</span>
+        </div>
+        <div class="token-chip bak" title="Backup Tokens swap in verified quotes during Evidence Jams">
+          <span>BACKUP</span>
+          <span class="token-count" id="bak-count">2</span>
+        </div>
+        <button class="btn btn-icon" id="mute-btn" type="button" aria-label="Toggle audio">AUDIO ON</button>
+        <button class="btn btn-primary" id="lockin-btn" type="button">Lock In Blueprint</button>
+      </div>
+    </header>
+
+    <!-- LIVE EXAM PROMPT BANNER -->
+    <section class="prompt-bar interactive">
+      <div class="prompt-copy" id="prompt-copy">
+        <strong>LIVE PROMPT</strong>
+        <span id="prompt-text">Loading exam prompt...</span>
+      </div>
+      <div class="budget-badge" id="budget-badge">40 / 40m BALANCED</div>
+    </section>
+
+    <!-- MAIN TACTICAL PLANNER -->
+    <main class="workspace">
+      <!-- LEFT COLUMN: OUTLINE DECK + SCRATCHPAD -->
+      <div class="left-col">
+        <section class="panel deck-panel interactive">
+          <div class="panel-header">
+            <span class="panel-title">Outline Deck</span>
+            <span class="panel-hint" id="deck-hint">Drag or tap card to place</span>
+          </div>
+          <div class="deck-list" id="deck-list"></div>
+        </section>
+
+        <section class="panel scratchpad-panel interactive" id="scratchpad-panel">
+          <div class="panel-header">
+            <span class="panel-title">Scratchpad Backups</span>
+            <span class="panel-hint" id="scratchpad-hint">Swap in during Evidence Jam</span>
+          </div>
+          <div class="scratchpad-list" id="scratchpad-list"></div>
+        </section>
+      </div>
+
+      <!-- RIGHT COLUMN: 5-MINUTE TIMELINE TRACK -->
+      <section class="panel timeline-panel interactive">
+        <div class="panel-header">
+          <span class="panel-title">40-Min Exam Blueprint Track</span>
+          <span class="panel-hint" id="timeline-status">0 / 5 sections placed</span>
+        </div>
+
+        <div class="timeline-meter-wrap">
+          <div class="meter-scale">
+            <span>0m</span>
+            <span>10m</span>
+            <span>20m</span>
+            <span>30m</span>
+            <span>40m EXAM CAP</span>
+          </div>
+          <div class="stacked-bar" id="stacked-bar"></div>
+        </div>
+
+        <div class="jam-banner" id="jam-banner">
+          <span id="jam-banner-text">EVIDENCE JAM: Source quote invalidated! Swap a Backup Quote from Scratchpad.</span>
+        </div>
+
+        <div class="timeline-slots" id="timeline-slots"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- TITLE OVERLAY -->
+  <div class="overlay" id="title-overlay">
+    <div class="modal-card">
+      <div>
+        <div class="title-kicker">40-MINUTE EXAM STRATEGY · 5-MINUTE SPRINT</div>
+        <h1 class="title-heading">DEADLINE BLUEPRINT</h1>
+      </div>
+      <p class="title-lead">
+        Architect a high-scoring timed essay skeleton before the 5-minute planning clock hits zero.
+        Balance your 40-minute exam time blocks, spend Revision Tokens on high-impact weaknesses,
+        and survive mid-sprint Evidence Jams.
+      </p>
+
+      <div class="title-steps">
+        <div class="step-box">
+          <div class="step-num">01 · ASSEMBLE</div>
+          <div class="step-title">5 Outline Blocks</div>
+          <div class="step-desc">Drag or tap strong cards into Thesis, Body 1–2, Counterclaim, and 3-Min Proofread.</div>
+        </div>
+        <div class="step-box">
+          <div class="step-num">02 · CALIBRATE</div>
+          <div class="step-title">40m Budget + Tokens</div>
+          <div class="step-desc">Tune minute budgets to 40m total and spend 3 Revision Tokens on top structural gaps.</div>
+        </div>
+        <div class="step-box">
+          <div class="step-num">03 · ADAPT</div>
+          <div class="step-title">Beat Evidence Jams</div>
+          <div class="step-desc">Swap invalidated quotes with Scratchpad Backups. Finish early for up to 1.25× bonus!</div>
+        </div>
+      </div>
+
+      <div class="prompt-picker">
+        <div class="picker-label">Select Exam Prompt</div>
+        <div class="prompt-options" id="prompt-options"></div>
+      </div>
+
+      <div class="title-footer">
+        <div class="best-record" id="best-record">BEST SCORE: —</div>
+        <button class="btn btn-primary btn-lg" id="start-btn" type="button">Start 5-Min Sprint</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCORE BREAKDOWN MODAL -->
+  <div class="overlay hidden" id="score-overlay">
+    <div class="modal-card">
+      <div class="title-kicker" id="score-kicker">SPRINT COMPLETE · BLUEPRINT AUDIT</div>
+
+      <div class="score-hero">
+        <div class="grade-circle" id="score-grade">A+</div>
+        <div class="score-main">
+          <div class="score-num" id="score-final">945</div>
+          <div class="score-mult" id="score-mult">1.18× Ahead-of-Pace Bonus</div>
+        </div>
+        <div class="best-record" id="score-best">BEST: 945</div>
+      </div>
+
+      <div class="breakdown-grid" id="breakdown-grid"></div>
+
+      <div class="title-footer">
+        <button class="btn" id="inspect-btn" type="button">Review Board</button>
+        <button class="btn btn-primary btn-lg" id="new-sprint-btn" type="button">New Sprint</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

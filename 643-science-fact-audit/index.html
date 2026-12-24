@@ -1,0 +1,1146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Science Fact Audit</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --paper: #faf4e6;
+      --paper-alt: #f4ecda;
+      --ink: #1e1a16;
+      --ink-soft: #4e463e;
+      --crimson: #b91c1c;
+      --crimson-dark: #881313;
+      --emerald: #15803d;
+      --emerald-dark: #115e2d;
+      --brass: #c49a45;
+      --amber-hi: rgba(250, 204, 21, 0.42);
+      --amber-hi-active: rgba(250, 204, 21, 0.78);
+      --border-paper: #d5c7ab;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #2a1d15;
+      font-family: 'Spectral', Georgia, serif;
+      color: var(--ink);
+      user-select: none;
+    }
+
+    #phaser-mount {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+    }
+
+    #phaser-mount canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Full-viewport diegetic UI overlay */
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+      gap: 10px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ---------------- HUD BAR ---------------- */
+    #hud-bar {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(24, 18, 13, 0.9);
+      border: 1.5px solid rgba(196, 154, 69, 0.65);
+      border-radius: 10px;
+      padding: 8px 14px;
+      color: #f7efe0;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      flex-shrink: 0;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .hud-stat {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .hud-label {
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      color: #d6c39b;
+      text-transform: uppercase;
+    }
+
+    .hud-val {
+      font-family: 'SpaceMono', monospace;
+      font-size: 17px;
+      line-height: 1.1;
+      color: #ffffff;
+    }
+
+    #hud-streak {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      color: #facc15;
+      background: rgba(250, 204, 21, 0.14);
+      border: 1px solid rgba(250, 204, 21, 0.4);
+      border-radius: 6px;
+      padding: 3px 7px;
+    }
+
+    #hud-strikes {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .strike-pip {
+      width: 22px;
+      height: 22px;
+      border-radius: 5px;
+      border: 1.5px solid rgba(247, 239, 224, 0.45);
+      background: rgba(255, 255, 255, 0.08);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'SpaceMono', monospace;
+      font-size: 13px;
+      color: rgba(247, 239, 224, 0.45);
+    }
+
+    .strike-pip.struck {
+      background: var(--crimson);
+      border-color: #fca5a5;
+      color: #ffffff;
+      box-shadow: 0 0 8px rgba(220, 38, 38, 0.65);
+    }
+
+    #hud-leak-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 10px;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      min-width: 148px;
+    }
+
+    #hud-leak-box.active {
+      background: rgba(185, 28, 28, 0.28);
+      border-color: #f87171;
+      animation: pulseUrgent 1s infinite alternate;
+    }
+
+    @keyframes pulseUrgent {
+      from { box-shadow: 0 0 0 rgba(239, 68, 68, 0); }
+      to { box-shadow: 0 0 12px rgba(239, 68, 68, 0.75); }
+    }
+
+    .leak-bar-track {
+      flex: 1;
+      height: 7px;
+      background: rgba(0, 0, 0, 0.45);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    #hud-leak-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #ef4444, #facc15);
+      transition: width 0.12s linear;
+    }
+
+    #hud-leak-seconds {
+      font-family: 'SpaceMono', monospace;
+      font-size: 13px;
+      color: #fde68a;
+      min-width: 38px;
+      text-align: right;
+    }
+
+    #btn-mute {
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      padding: 7px 11px;
+      min-height: 36px;
+      border-radius: 7px;
+      border: 1px solid rgba(196, 154, 69, 0.6);
+      background: rgba(255, 255, 255, 0.08);
+      color: #f7efe0;
+      cursor: pointer;
+    }
+
+    #btn-mute:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    /* ---------------- SIDE-BY-SIDE DESK WORKSPACE ---------------- */
+    #desk-workspace {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+      gap: 16px;
+      max-width: 1120px;
+      width: 100%;
+      margin: auto;
+      align-items: stretch;
+      max-height: 540px;
+    }
+
+    #desk-workspace.desk-shake {
+      animation: deskShake 0.24s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+    }
+
+    @keyframes deskShake {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-6px, 4px) rotate(-0.35deg); }
+      45% { transform: translate(5px, -4px) rotate(0.3deg); }
+      70% { transform: translate(-3px, 2px); }
+    }
+
+    #desk-workspace.slide-in .paper-sheet {
+      animation: paperSlide 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes paperSlide {
+      from {
+        opacity: 0;
+        transform: translateY(18px) rotate(-0.6deg);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) rotate(0deg);
+      }
+    }
+
+    .paper-sheet {
+      pointer-events: auto;
+      background: linear-gradient(180deg, var(--paper) 0%, var(--paper-alt) 100%);
+      border: 1.5px solid var(--border-paper);
+      border-radius: 6px;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.52), inset 0 0 0 1px rgba(255, 255, 255, 0.65);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 0;
+      overflow-y: auto;
+      position: relative;
+    }
+
+    /* Dynamic on-paper ink splatters & animated physical rubber stamp slam */
+    #paper-splatter-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 4;
+    }
+
+    .ink-splat-drop {
+      position: absolute;
+      border-radius: 50%;
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.2);
+      animation: inkSplatPop 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes inkSplatPop {
+      0% { opacity: 0.95; transform: translate(-50%, -50%) scale(0.2); }
+      100% { opacity: 0.78; transform: translate(var(--tx), var(--ty)) scale(1); }
+    }
+
+    #physical-stamp-slam {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 112px;
+      height: 112px;
+      object-fit: contain;
+      pointer-events: none;
+      z-index: 8;
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(1.9);
+      filter: drop-shadow(0 16px 18px rgba(0, 0, 0, 0.55));
+    }
+
+    #physical-stamp-slam.slamming {
+      animation: stampSlamAnim 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes stampSlamAnim {
+      0% { opacity: 0; transform: translate(-50%, -115%) scale(1.95) rotate(-14deg); }
+      28% { opacity: 1; transform: translate(-50%, -50%) scale(0.86) rotate(-7deg); }
+      48% { opacity: 1; transform: translate(-50%, -50%) scale(0.95) rotate(-7deg); }
+      100% { opacity: 0; transform: translate(-50%, -90%) scale(1.35) rotate(-12deg); }
+    }
+
+    .paper-masthead {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 2px solid var(--ink);
+      padding-bottom: 6px;
+    }
+
+    .masthead-outlet {
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.1em;
+      color: var(--ink-soft);
+      text-transform: uppercase;
+    }
+
+    .breaking-pill {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      background: var(--crimson);
+      color: #ffffff;
+      padding: 3px 8px;
+      border-radius: 4px;
+      letter-spacing: 0.08em;
+      animation: pulseUrgent 0.8s infinite alternate;
+    }
+
+    /* Headline Proof Zone */
+    #headline-stamp-zone {
+      position: relative;
+      background: rgba(255, 255, 255, 0.55);
+      border: 1.5px dashed #bcae93;
+      border-radius: 6px;
+      padding: 14px 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    #card-headline {
+      font-size: clamp(20px, 2.4vw, 29px);
+      line-height: 1.18;
+      font-weight: 700;
+      color: #12100e;
+    }
+
+    #card-subhead {
+      font-size: clamp(13px, 1.3vw, 15px);
+      line-height: 1.35;
+      color: var(--ink-soft);
+      font-style: italic;
+    }
+
+    .stamp-impression {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) rotate(-11deg) scale(1.4);
+      font-family: 'SpaceMono', monospace;
+      font-size: clamp(24px, 3vw, 36px);
+      letter-spacing: 0.12em;
+      padding: 6px 16px;
+      border: 4px solid currentColor;
+      border-radius: 6px;
+      opacity: 0;
+      pointer-events: none;
+      background: rgba(250, 244, 230, 0.86);
+      transition: transform 0.12s cubic-bezier(0.2, 0.9, 0.3, 1.2), opacity 0.1s;
+    }
+
+    .stamp-impression.visible {
+      opacity: 0.92;
+      transform: translate(-50%, -50%) rotate(-10deg) scale(1);
+    }
+
+    .stamp-impression.overclaim {
+      color: var(--crimson);
+      box-shadow: 0 0 0 2px rgba(185, 28, 28, 0.25);
+    }
+
+    .stamp-impression.verified {
+      color: var(--emerald);
+      box-shadow: 0 0 0 2px rgba(21, 128, 61, 0.25);
+    }
+
+    /* Audit Checkboxes */
+    .audit-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .section-kicker {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: var(--ink-soft);
+      text-transform: uppercase;
+    }
+
+    #flags-count {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: rgba(21, 128, 61, 0.12);
+      color: var(--emerald-dark);
+      border: 1px solid rgba(21, 128, 61, 0.35);
+    }
+
+    #flags-count.has-flags {
+      background: rgba(185, 28, 28, 0.12);
+      color: var(--crimson-dark);
+      border-color: rgba(185, 28, 28, 0.4);
+    }
+
+    .audit-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .audit-box {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      text-align: left;
+      padding: 9px 10px;
+      min-height: 52px;
+      border-radius: 6px;
+      border: 1.5px solid #c5b699;
+      background: #fffcf5;
+      color: var(--ink);
+      cursor: pointer;
+      transition: transform 0.08s, border-color 0.12s, background 0.12s;
+    }
+
+    .audit-box:hover:not(:disabled) {
+      border-color: var(--ink);
+      background: #ffffff;
+    }
+
+    .audit-box:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .audit-box.checked {
+      border-color: var(--crimson);
+      background: rgba(185, 28, 28, 0.09);
+      box-shadow: inset 0 0 0 1px rgba(185, 28, 28, 0.25);
+    }
+
+    .audit-check-mark {
+      width: 20px;
+      height: 20px;
+      border-radius: 4px;
+      border: 2px solid #7d705e;
+      background: #ffffff;
+      flex-shrink: 0;
+      margin-top: 1px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'SpaceMono', monospace;
+      font-size: 13px;
+      color: transparent;
+    }
+
+    .audit-box.checked .audit-check-mark {
+      background: var(--crimson);
+      border-color: var(--crimson-dark);
+      color: #ffffff;
+    }
+
+    .audit-box-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .audit-box-title {
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      color: var(--ink);
+    }
+
+    .audit-box-hint {
+      font-size: 12px;
+      line-height: 1.2;
+      color: var(--ink-soft);
+    }
+
+    /* Tactile Rubber Stamp Buttons */
+    .stamp-dock {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: auto;
+      padding-top: 4px;
+    }
+
+    .stamp-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 10px 12px;
+      min-height: 54px;
+      border-radius: 8px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      font-family: 'SpaceMono', monospace;
+      font-size: 14px;
+      letter-spacing: 0.06em;
+      color: #ffffff;
+      box-shadow: 0 5px 0 rgba(0, 0, 0, 0.35), 0 8px 16px rgba(0, 0, 0, 0.22);
+      transition: transform 0.08s, box-shadow 0.08s, filter 0.12s;
+    }
+
+    .stamp-btn img {
+      width: 34px;
+      height: 34px;
+      object-fit: contain;
+      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
+    }
+
+    .stamp-btn.red {
+      background: linear-gradient(180deg, #dc2626 0%, var(--crimson-dark) 100%);
+      border-color: #f87171;
+    }
+
+    .stamp-btn.green {
+      background: linear-gradient(180deg, #16a34a 0%, var(--emerald-dark) 100%);
+      border-color: #86efac;
+    }
+
+    .stamp-btn.suggested {
+      box-shadow: 0 5px 0 rgba(0, 0, 0, 0.35), 0 0 0 3px rgba(250, 204, 21, 0.72);
+    }
+
+    .stamp-btn:hover:not(:disabled) {
+      filter: brightness(1.08);
+    }
+
+    .stamp-btn:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+    }
+
+    .stamp-btn:disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
+
+    /* ---------------- RIGHT PANEL: STUDY ABSTRACT ---------------- */
+    .abstract-paper {
+      background: linear-gradient(180deg, #fdfbf6 0%, #f5f2ea 100%);
+      border-left: 4px solid #2c5242;
+    }
+
+    #abstract-journal {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      color: #2c5242;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    #abstract-title {
+      font-size: clamp(16px, 1.7vw, 20px);
+      line-height: 1.25;
+      font-weight: 700;
+      color: #16241d;
+    }
+
+    #abstract-body {
+      font-size: clamp(14.5px, 1.45vw, 17px);
+      line-height: 1.68;
+      color: #262320;
+      background: rgba(255, 255, 255, 0.62);
+      border: 1px solid #dfd7c7;
+      border-radius: 6px;
+      padding: 13px 14px;
+    }
+
+    .evidence-phrase {
+      display: inline;
+      font: inherit;
+      color: inherit;
+      background: var(--amber-hi);
+      border: none;
+      border-bottom: 2px solid #ca8a04;
+      border-radius: 3px;
+      padding: 1px 3px;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.12s;
+    }
+
+    .evidence-phrase:hover,
+    .evidence-phrase:focus-visible,
+    .evidence-phrase.inspected {
+      background: var(--amber-hi-active);
+      outline: none;
+    }
+
+    #evidence-inspector {
+      margin-top: auto;
+      background: #1f2e27;
+      color: #eef5f0;
+      border-left: 4px solid #facc15;
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      line-height: 1.4;
+      min-height: 48px;
+      display: flex;
+      align-items: center;
+    }
+
+    /* ---------------- EDITORIAL FEEDBACK BANNER ---------------- */
+    #feedback-banner {
+      pointer-events: auto;
+      max-width: 1180px;
+      width: 100%;
+      margin: 0 auto;
+      border-radius: 8px;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
+      border: 2px solid transparent;
+      flex-shrink: 0;
+    }
+
+    #feedback-banner.fb-perfect {
+      background: #123624;
+      border-color: #4ade80;
+      color: #f0fdf4;
+    }
+
+    #feedback-banner.fb-partial {
+      background: #3d2c0f;
+      border-color: #facc15;
+      color: #fefce8;
+    }
+
+    #feedback-banner.fb-strike {
+      background: #451212;
+      border-color: #f87171;
+      color: #fef2f2;
+    }
+
+    .fb-content {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .fb-top-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    #fb-title {
+      font-family: 'SpaceMono', monospace;
+      font-size: 15px;
+      letter-spacing: 0.06em;
+    }
+
+    #fb-points {
+      font-family: 'SpaceMono', monospace;
+      font-size: 13px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    #fb-reason {
+      font-size: 14px;
+      opacity: 0.94;
+    }
+
+    #fb-rewrite {
+      font-size: 13.5px;
+      font-style: italic;
+      color: #fde68a;
+    }
+
+    #fb-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .fb-chip {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    .fb-chip.ok, .fb-chip.caught {
+      background: rgba(74, 222, 128, 0.2);
+      border: 1px solid #4ade80;
+      color: #dcfce7;
+    }
+
+    .fb-chip.missed {
+      background: rgba(248, 113, 113, 0.24);
+      border: 1px solid #f87171;
+      color: #fee2e2;
+    }
+
+    #btn-next-case {
+      font-family: 'SpaceMono', monospace;
+      font-size: 14px;
+      padding: 12px 18px;
+      min-height: 46px;
+      border-radius: 7px;
+      border: 2px solid #fde68a;
+      background: #f59e0b;
+      color: #1c140a;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    #btn-next-case:hover {
+      background: #fbbf24;
+    }
+
+    /* ---------------- TITLE & GAME OVER OVERLAYS ---------------- */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(18, 13, 9, 0.52);
+      pointer-events: auto;
+    }
+
+    .editorial-card {
+      background: linear-gradient(180deg, var(--paper) 0%, var(--paper-alt) 100%);
+      border: 2px solid var(--brass);
+      border-radius: 8px;
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.65);
+      max-width: 560px;
+      width: 100%;
+      padding: 26px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      text-align: center;
+    }
+
+    .masthead-banner {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      color: var(--crimson);
+      border-top: 2px solid var(--ink);
+      border-bottom: 1px solid var(--ink);
+      padding: 4px 0;
+    }
+
+    .editorial-card h1 {
+      font-size: clamp(30px, 4.4vw, 44px);
+      line-height: 1.05;
+      color: var(--ink);
+    }
+
+    .editorial-card p.lead {
+      font-size: 16px;
+      line-height: 1.45;
+      color: var(--ink-soft);
+    }
+
+    .legend-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      text-align: left;
+      background: rgba(255, 255, 255, 0.55);
+      border: 1px solid var(--border-paper);
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-size: 13px;
+    }
+
+    .legend-item strong {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      color: var(--crimson-dark);
+      display: block;
+    }
+
+    .primary-cta {
+      font-family: 'SpaceMono', monospace;
+      font-size: 16px;
+      letter-spacing: 0.08em;
+      padding: 14px 24px;
+      min-height: 52px;
+      border-radius: 8px;
+      border: 2px solid #86efac;
+      background: linear-gradient(180deg, #16a34a 0%, var(--emerald-dark) 100%);
+      color: #ffffff;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #0a3c1d;
+    }
+
+    .primary-cta:hover:not(:disabled) {
+      filter: brightness(1.08);
+    }
+
+    .primary-cta:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #0a3c1d;
+    }
+
+    .primary-cta:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    .meta-strip {
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      color: var(--ink-soft);
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .summary-cell {
+      background: rgba(255, 255, 255, 0.65);
+      border: 1px solid var(--border-paper);
+      border-radius: 6px;
+      padding: 8px;
+    }
+
+    .summary-cell .s-lbl {
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      color: var(--ink-soft);
+      display: block;
+    }
+
+    .summary-cell .s-val {
+      font-family: 'SpaceMono', monospace;
+      font-size: 20px;
+      color: var(--ink);
+    }
+
+    /* ---------------- COMPACT & MOBILE RESPONSIVE ---------------- */
+    @media (max-height: 520px), (max-width: 860px) {
+      #ui-layer {
+        padding: 6px 10px;
+        gap: 6px;
+      }
+      #hud-bar {
+        padding: 5px 10px;
+      }
+      .hud-val {
+        font-size: 14px;
+      }
+      .paper-sheet {
+        padding: 10px 12px;
+        gap: 7px;
+      }
+      #headline-stamp-zone {
+        padding: 8px 10px;
+      }
+      #card-headline {
+        font-size: 17px;
+      }
+      #card-subhead {
+        display: none;
+      }
+      .audit-box {
+        padding: 6px 8px;
+        min-height: 44px;
+      }
+      .audit-box-hint {
+        display: none;
+      }
+      .stamp-btn {
+        min-height: 44px;
+        padding: 7px 10px;
+        font-size: 12.5px;
+      }
+      .stamp-btn img {
+        width: 26px;
+        height: 26px;
+      }
+      #abstract-body {
+        font-size: 13.5px;
+        line-height: 1.48;
+        padding: 8px 10px;
+      }
+      #evidence-inspector {
+        padding: 6px 9px;
+        font-size: 11px;
+        min-height: 36px;
+      }
+      #feedback-banner {
+        padding: 8px 12px;
+      }
+      .editorial-card {
+        padding: 16px 18px;
+        gap: 9px;
+      }
+      .legend-grid {
+        display: none;
+      }
+    }
+
+    @media (max-width: 640px) and (orientation: portrait) {
+      #desk-workspace {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="phaser-mount"></div>
+
+  <div id="ui-layer">
+    <!-- Persistent Top HUD -->
+    <header id="hud-bar" class="hidden" aria-label="Newsroom HUD">
+      <div class="hud-group">
+        <div class="hud-stat">
+          <span class="hud-label">Score</span>
+          <span class="hud-val" id="hud-score">0</span>
+        </div>
+        <span id="hud-streak">STEADY</span>
+        <div class="hud-stat">
+          <span class="hud-label">Cases</span>
+          <span class="hud-val" id="hud-cases">0</span>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <div id="hud-leak-box" title="Breaking Leak Countdown">
+          <span class="hud-label">Leak</span>
+          <div class="leak-bar-track"><div id="hud-leak-fill"></div></div>
+          <span id="hud-leak-seconds">CALM</span>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">Strikes</span>
+          <div id="hud-strikes" aria-label="Press Strikes"></div>
+        </div>
+        <button id="btn-mute" type="button" aria-pressed="false">AUDIO: ON</button>
+      </div>
+    </header>
+
+    <!-- Side-by-Side Science Newsroom Desk -->
+    <main id="desk-workspace" class="hidden">
+      <!-- LEFT: Viral Headline + 4 Audit Checkboxes + Rubber Stamps -->
+      <section class="paper-sheet" aria-label="Viral Headline Proof Sheet">
+        <div class="paper-masthead">
+          <span class="masthead-outlet" id="card-outlet">DAILY CLICKWIRE</span>
+          <span class="breaking-pill hidden" id="card-breaking-tag">BREAKING LEAK</span>
+        </div>
+
+        <div id="headline-stamp-zone">
+          <div id="paper-splatter-layer" aria-hidden="true"></div>
+          <h2 id="card-headline">“Coffee Cures Aging Forever!”</h2>
+          <p id="card-subhead">Scientists say your morning cup reverses human cellular decay.</p>
+          <div id="stamp-impression" class="stamp-impression"></div>
+          <img id="physical-stamp-slam" src="assets/sprites/stamp_red.png" alt="" aria-hidden="true">
+        </div>
+
+        <div class="audit-header-row">
+          <span class="section-kicker">Check Overclaimed Criteria</span>
+          <span id="flags-count">0 FLAGS (VERIFIED?)</span>
+        </div>
+
+        <div class="audit-grid">
+          <button type="button" class="audit-box" id="chk-species" aria-pressed="false">
+            <span class="audit-check-mark">✓</span>
+            <span class="audit-box-text">
+              <span class="audit-box-title">1. Species</span>
+              <span class="audit-box-hint">Mice/cells framed as humans</span>
+            </span>
+          </button>
+          <button type="button" class="audit-box" id="chk-sampleSize" aria-pressed="false">
+            <span class="audit-check-mark">✓</span>
+            <span class="audit-box-text">
+              <span class="audit-box-title">2. Sample Size</span>
+              <span class="audit-box-hint">Tiny pilot N vs. large cohort</span>
+            </span>
+          </button>
+          <button type="button" class="audit-box" id="chk-causation" aria-pressed="false">
+            <span class="audit-check-mark">✓</span>
+            <span class="audit-box-text">
+              <span class="audit-box-title">3. Causation</span>
+              <span class="audit-box-hint">Correlation framed as proof</span>
+            </span>
+          </button>
+          <button type="button" class="audit-box" id="chk-effectSize" aria-pressed="false">
+            <span class="audit-check-mark">✓</span>
+            <span class="audit-box-text">
+              <span class="audit-box-title">4. Effect Size</span>
+              <span class="audit-box-hint">Modest shift framed as cure</span>
+            </span>
+          </button>
+        </div>
+
+        <div class="stamp-dock">
+          <button type="button" class="stamp-btn red" id="btn-stamp-red">
+            <img src="assets/sprites/stamp_red.png" alt="">
+            <span>OVERCLAIM</span>
+          </button>
+          <button type="button" class="stamp-btn green" id="btn-stamp-green">
+            <img src="assets/sprites/stamp_green.png" alt="">
+            <span>VERIFIED</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- RIGHT: Peer-Reviewed Study Abstract -->
+      <section class="paper-sheet abstract-paper" aria-label="Peer-Reviewed Study Abstract">
+        <div class="paper-masthead">
+          <span id="abstract-journal">JOURNAL OF CELLULAR METABOLISM • 2025</span>
+          <span class="section-kicker">PEER-REVIEWED</span>
+        </div>
+
+        <h3 id="abstract-title">Short-Term Caffeine Exposure and Telomere Markers in Aged Mice</h3>
+        <div id="abstract-body"></div>
+
+        <div id="evidence-inspector" role="status">
+          Hover or tap highlighted phrases in the abstract to inspect key evidence.
+        </div>
+      </section>
+    </main>
+
+    <!-- Editorial Verdict & Accurate Headline Rewrite Banner -->
+    <section id="feedback-banner" class="hidden" aria-live="polite">
+      <div class="fb-content">
+        <div class="fb-top-row">
+          <strong id="fb-title">PERFECT FACT AUDIT</strong>
+          <span id="fb-points">+150 PTS</span>
+        </div>
+        <div id="fb-reason">Every overclaimed flaw caught before print.</div>
+        <div id="fb-rewrite">Accurate Headline: “...”</div>
+        <div id="fb-tags"></div>
+      </div>
+      <button type="button" id="btn-next-case">NEXT CASE →</button>
+    </section>
+  </div>
+
+  <!-- Title Screen Overlay over Live Top-Down Newsroom Desk -->
+  <div id="title-overlay" class="modal-overlay">
+    <div class="editorial-card">
+      <div class="masthead-banner">SCIENCE LITERACY DESK • EDITION NO. 643</div>
+      <h1>Science Fact Audit</h1>
+      <p class="lead">
+        Compare viral clickbait headlines against peer-reviewed study abstracts. Flag overclaimed criteria, slam <strong>OVERCLAIM</strong> or <strong>VERIFIED</strong>, and stop breaking leaks before public panic hits.
+      </p>
+      <div class="legend-grid">
+        <div class="legend-item"><strong>1. SPECIES</strong>Mice or petri dishes ≠ humans</div>
+        <div class="legend-item"><strong>2. SAMPLE SIZE</strong>Tiny pilot N ≠ broad proof</div>
+        <div class="legend-item"><strong>3. CAUSATION</strong>Survey link ≠ proven cause</div>
+        <div class="legend-item"><strong>4. EFFECT SIZE</strong>Small biomarker shift ≠ cure</div>
+      </div>
+      <button type="button" id="btn-start" class="primary-cta">START SHIFT</button>
+      <div class="meta-strip" id="title-high-score">BEST SCORE: 0</div>
+    </div>
+  </div>
+
+  <!-- Game Over / Credential Revoked Summary -->
+  <div id="gameover-overlay" class="modal-overlay hidden">
+    <div class="editorial-card">
+      <div class="masthead-banner">PRESS CREDENTIALS REVOKED • 3 STRIKES</div>
+      <h1>Desk Audit Ended</h1>
+      <p class="lead">Too many retractions or missed breaking leaks cost your press badge. Ready to sharpen your red pen?</p>
+      <div class="summary-grid">
+        <div class="summary-cell"><span class="s-lbl">SCORE</span><span class="s-val" id="go-score">0</span></div>
+        <div class="summary-cell"><span class="s-lbl">BEST</span><span class="s-val" id="go-high">0</span></div>
+        <div class="summary-cell"><span class="s-lbl">CASES</span><span class="s-val" id="go-cases">0</span></div>
+        <div class="summary-cell"><span class="s-lbl">PERFECT</span><span class="s-val" id="go-accuracy">0%</span></div>
+        <div class="summary-cell"><span class="s-lbl">STREAK</span><span class="s-val" id="go-streak">0</span></div>
+      </div>
+      <button type="button" id="btn-restart" class="primary-cta">NEW SHIFT</button>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

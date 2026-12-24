@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>The Critique Clinic</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <canvas id="desk-canvas" aria-hidden="true"></canvas>
+
+  <div id="app-overlay">
+    <!-- Top HUD Bar (visible during gameplay) -->
+    <header id="hud-bar" class="hidden" aria-label="Clinic status">
+      <div class="hud-left">
+        <span class="clinic-badge">The Critique Clinic</span>
+        <span id="hud-case-counter" class="hud-pill">Draft 1 / 4</span>
+      </div>
+      <div class="hud-right">
+        <span id="hud-score" class="hud-pill hud-score">Score: 0</span>
+        <span id="hud-stars" class="hud-pill hud-stars" aria-label="Gold stars earned">★ 0 / 4</span>
+        <button id="btn-mute" class="icon-btn" type="button" aria-label="Toggle audio" title="Mute / Unmute">
+          <span id="mute-icon">🔊</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Title Screen Overlay -->
+    <section id="title-screen" class="overlay-center" aria-label="Welcome to The Critique Clinic">
+      <div class="title-card">
+        <div class="title-eyebrow">University Writing Center · Peer Tutor Desk</div>
+        <h1 class="title-heading">The Critique Clinic</h1>
+        <p class="title-subtitle">Turn vague peer comments into precision rubric feedback — diagnose, pin, and stamp.</p>
+        <div class="title-pillars" aria-label="Rubric criteria">
+          <span class="pillar-chip">Thesis</span>
+          <span class="pillar-chip">Evidence</span>
+          <span class="pillar-chip">Organization</span>
+          <span class="pillar-chip">Style</span>
+        </div>
+        <div class="title-actions">
+          <button id="btn-start" class="primary-btn" type="button">Open Clinic</button>
+          <span id="title-best-record" class="best-record hidden"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Active Workspace (2-Column Desk Layout) -->
+    <main id="workspace" class="workspace hidden" aria-label="Peer review desk">
+      <!-- Left/Center: Student Essay Paper -->
+      <section id="paper-column" class="paper-column">
+        <article id="essay-paper" class="essay-paper" aria-label="Student draft">
+          <div class="paper-header">
+            <div class="paper-meta">
+              <span id="draft-student" class="paper-student">Maya Lin</span>
+              <span class="meta-dot">•</span>
+              <span id="draft-grade" class="paper-grade">Grade 10</span>
+              <span class="meta-dot">•</span>
+              <span id="draft-genre" class="paper-genre">Persuasive Essay</span>
+            </div>
+            <h2 id="draft-title" class="paper-title">Illuminating Our Municipal Parks</h2>
+            <p id="step-instruction" class="step-instruction">Step 1: Click the paragraph with the highest-impact structural flaw.</p>
+          </div>
+
+          <div id="paper-body" class="paper-body">
+            <!-- Paragraphs rendered dynamically -->
+          </div>
+
+          <!-- Stamp Drop Target & Approved Visuals -->
+          <div id="stamp-drop-zone" class="stamp-drop-zone hidden" aria-label="Drop ink stamp here to approve draft">
+            <span class="drop-zone-label">Drop Ink Stamp Here (or tap to stamp)</span>
+          </div>
+
+          <div id="ink-seal" class="ink-seal hidden" aria-live="polite">
+            <span class="ink-seal-main">REVISION READY</span>
+            <span class="ink-seal-sub">WRITING CENTER APPROVED</span>
+          </div>
+
+          <img id="gold-star-badge" class="gold-star-badge hidden" src="assets/sprites/gold_star.png" alt="Gold star reward sticker">
+        </article>
+      </section>
+
+      <!-- Right Column: Rubric Sliders + Diagnostic / Stamp Drawer -->
+      <aside id="tools-column" class="tools-column">
+        <!-- Rubric Band Panel -->
+        <section class="rubric-card" aria-label="Rubric bands">
+          <div class="card-header-row">
+            <h3 class="card-title">Rubric Bands</h3>
+            <span id="rubric-overall" class="rubric-overall">Band Avg: 2.8</span>
+          </div>
+          <div id="rubric-list" class="rubric-list">
+            <!-- 4 animated rubric sliders rendered dynamically -->
+          </div>
+        </section>
+
+        <!-- Contextual Diagnostic Panel -->
+        <section id="diagnostic-card" class="diagnostic-card" aria-label="Revision diagnosis">
+          <div class="card-header-row">
+            <h3 id="diag-title" class="card-title">Precision Diagnosis</h3>
+            <span id="diag-selected-para" class="selected-para-tag">Select a ¶</span>
+          </div>
+
+          <!-- Phase 1: Waiting for paragraph selection -->
+          <div id="diag-empty-state" class="diag-empty-state">
+            <p>Read the student draft on the left and tap the paragraph (<strong>¶1</strong>, <strong>¶2</strong>, or <strong>¶3</strong>) containing the single biggest structural flaw.</p>
+          </div>
+
+          <!-- Phase 2: Criterion + Revision Suggestion Selector -->
+          <div id="diag-form" class="diag-form hidden">
+            <div class="diag-section-label">1. Rubric Criterion</div>
+            <div id="criterion-pills" class="criterion-pills" role="radiogroup" aria-label="Rubric criterion">
+              <button type="button" class="criterion-pill" data-criterion="thesis">Thesis</button>
+              <button type="button" class="criterion-pill" data-criterion="evidence">Evidence</button>
+              <button type="button" class="criterion-pill" data-criterion="organization">Organization</button>
+              <button type="button" class="criterion-pill" data-criterion="style">Style</button>
+            </div>
+
+            <div class="diag-section-label">2. Actionable Revision Suggestion</div>
+            <div id="feedback-options" class="feedback-options" role="radiogroup" aria-label="Revision feedback choices">
+              <!-- 3 feedback cards rendered dynamically -->
+            </div>
+
+            <button id="btn-pin-suggestion" class="primary-btn full-width" type="button" disabled>
+              Pin Revision Feedback
+            </button>
+          </div>
+
+          <!-- Phase 3: Interactive Drag-and-Drop Ink Stamp Tray -->
+          <div id="stamp-tray" class="stamp-tray hidden">
+            <div class="stamp-tray-copy">
+              <div class="stamp-ready-badge">✓ Rubric Band Upgraded!</div>
+              <p id="stamp-prompt-text" class="stamp-prompt-text">Drag the ink stamp onto the student's paper to approve this revision.</p>
+            </div>
+            <div class="stamp-pad">
+              <div id="draggable-stamp" class="draggable-stamp" role="button" tabindex="0" aria-label="Drag ink stamp onto paper to approve">
+                <img src="assets/sprites/ink_stamp.png" alt="Wooden rubber ink stamp" draggable="false">
+              </div>
+            </div>
+          </div>
+
+          <!-- Phase 4: Stamped & Next Draft -->
+          <div id="next-draft-tray" class="next-draft-tray hidden">
+            <div class="stamped-summary">
+              <div class="stamped-title">Draft Approved &amp; Gold Starred!</div>
+              <p id="stamped-note" class="stamped-note"></p>
+            </div>
+            <button id="btn-next-draft" class="primary-btn full-width" type="button">Next Student Draft →</button>
+          </div>
+        </section>
+      </aside>
+    </main>
+
+    <!-- Guided Hint Mentor Toast -->
+    <aside id="mentor-card" class="mentor-card hidden" role="status" aria-live="polite">
+      <img class="mentor-avatar" src="assets/sprites/mentor_portrait.png" alt="Writing center mentor">
+      <div class="mentor-body">
+        <div class="mentor-name-row">
+          <span class="mentor-name">Mentor Nudge</span>
+          <button id="btn-dismiss-mentor" class="mentor-dismiss" type="button" aria-label="Dismiss hint">✕</button>
+        </div>
+        <p id="mentor-message" class="mentor-message"></p>
+      </div>
+    </aside>
+
+    <!-- Floating Drag Ghost for Ink Stamp -->
+    <div id="stamp-drag-ghost" class="stamp-drag-ghost hidden" aria-hidden="true">
+      <img src="assets/sprites/ink_stamp.png" alt="" draggable="false">
+    </div>
+
+    <!-- Completion Summary Overlay -->
+    <section id="summary-screen" class="overlay-center hidden" aria-label="Clinic session summary">
+      <div class="summary-card">
+        <div class="summary-header">
+          <img class="summary-star-icon" src="assets/sprites/gold_star.png" alt="Gold star">
+          <div>
+            <div class="title-eyebrow">Clinic Shift Complete</div>
+            <h2 class="summary-heading">Peer Review Summary</h2>
+          </div>
+        </div>
+        <div class="summary-stats">
+          <div class="stat-box">
+            <span class="stat-label">Drafts Upgraded</span>
+            <span id="stat-drafts" class="stat-value">4 / 4</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">First-Try Precision</span>
+            <span id="stat-accuracy" class="stat-value">100%</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Clinic Score</span>
+            <span id="stat-score" class="stat-value">0</span>
+          </div>
+        </div>
+        <div id="summary-cases-list" class="summary-cases-list">
+          <!-- Completed cases summary rendered dynamically -->
+        </div>
+        <div class="summary-actions">
+          <button id="btn-restart" class="primary-btn" type="button">New Clinic Session</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

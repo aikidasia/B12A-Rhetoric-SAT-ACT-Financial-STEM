@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Prose Flow Circuit</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="screen-title">
+  <canvas id="circuit-canvas" aria-hidden="true"></canvas>
+
+  <div id="app-shell">
+    <!-- Top HUD Bar -->
+    <header id="hud-bar" class="hud-bar">
+      <div class="hud-left">
+        <div class="brand-chip">
+          <span class="brand-dot"></span>
+          <span class="brand-title">PROSE FLOW CIRCUIT</span>
+        </div>
+        <div class="paragraph-tabs" id="paragraph-tabs" role="tablist" aria-label="Academic Paragraphs"></div>
+      </div>
+
+      <div class="hud-metrics">
+        <div class="metric-pill" title="Connected Known-to-New Bridges">
+          <span class="metric-label">FLOW</span>
+          <span class="metric-value" id="hud-flow">0 / 6</span>
+        </div>
+        <div class="metric-pill" title="Clause Flips Made">
+          <span class="metric-label">FLIPS</span>
+          <span class="metric-value" id="hud-flips">0</span>
+        </div>
+        <div class="metric-pill" title="Current Score">
+          <span class="metric-label">SCORE</span>
+          <span class="metric-value" id="hud-score">0</span>
+        </div>
+        <button id="btn-mute" class="icon-btn" type="button" aria-label="Toggle Sound" title="Toggle Sound">
+          <span id="mute-icon">SFX ON</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 1-Line Instruction & Status Strip -->
+    <div id="instruction-bar" class="instruction-bar">
+      <span class="inst-badge">OLD → NEW</span>
+      <span class="inst-text" id="inst-text">Click any sentence to flip its clause order and link Old → New from 1 to 6</span>
+      <span class="topic-bus" id="topic-bus">
+        <span class="bus-label">TOPIC SOURCE:</span>
+        <span class="bus-term" id="topic-term">—</span>
+        <span class="port-dot port-topic" data-port="topic-out"></span>
+      </span>
+    </div>
+
+    <!-- Main Circuit Board Grid -->
+    <main id="board-viewport" class="board-viewport">
+      <div id="circuit-grid" class="circuit-grid" role="list" aria-label="Sentence Circuit Nodes"></div>
+    </main>
+
+    <!-- Start Title Overlay (Translucent over live circuit board) -->
+    <div id="title-overlay" class="overlay overlay-visible" role="dialog" aria-modal="true" aria-labelledby="title-heading">
+      <div class="title-card">
+        <div class="title-eyebrow">EDITORIAL CIRCUIT LAB • GRADES 10–12</div>
+        <h1 id="title-heading" class="title-heading">PROSE FLOW CIRCUIT</h1>
+        <p class="title-subtitle">
+          Master <strong>Known-to-New</strong> academic cohesion. Flip active/passive voice and clause order so each sentence opens with a familiar <span class="hl-old">Old Anchor</span> and closes with a fresh <span class="hl-new">New Payload</span>.
+        </p>
+        <div class="title-legend">
+          <div class="legend-item">
+            <span class="legend-swatch swatch-old"></span>
+            <span>Old / Known Anchor (Input)</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-swatch swatch-new"></span>
+            <span>New Payload (Output)</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-swatch swatch-glitch"></span>
+            <span>Unstable Term (Glitches &amp; Shuffles)</span>
+          </div>
+        </div>
+        <button id="btn-start" class="primary-cta" type="button">
+          START CIRCUIT
+        </button>
+      </div>
+    </div>
+
+    <!-- Glowing Academic Certificate Overlay -->
+    <div id="cert-overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="cert-title" hidden>
+      <div class="cert-printer-slot">
+        <div class="printer-bezel">
+          <span class="printer-led"></span>
+          <span class="printer-label">COHESION VERIFIED • PRINTING ACADEMIC CERTIFICATE</span>
+        </div>
+        <div id="cert-paper" class="cert-paper">
+          <div class="cert-header">
+            <div class="cert-seal">★</div>
+            <div>
+              <div class="cert-kicker">PROSE ENGINEERING LABORATORY</div>
+              <h2 id="cert-title" class="cert-title">Certificate of Seamless Cohesion</h2>
+            </div>
+          </div>
+
+          <div class="cert-divider"></div>
+
+          <p class="cert-statement">
+            Awarded for engineering an unbroken <strong>Old → New</strong> information chain across all six academic clauses in:
+          </p>
+          <div id="cert-topic" class="cert-topic">Marine Ecosystems &amp; Kelp Forests</div>
+
+          <div class="cert-stats">
+            <div class="cert-stat">
+              <span class="cert-stat-label">COHESION</span>
+              <span class="cert-stat-val" id="cert-cohesion">100%</span>
+            </div>
+            <div class="cert-stat">
+              <span class="cert-stat-label">FLIPS</span>
+              <span class="cert-stat-val" id="cert-flips">0</span>
+            </div>
+            <div class="cert-stat">
+              <span class="cert-stat-label">TIME</span>
+              <span class="cert-stat-val" id="cert-time">0s</span>
+            </div>
+            <div class="cert-stat">
+              <span class="cert-stat-label">SCORE</span>
+              <span class="cert-stat-val" id="cert-score">0</span>
+            </div>
+          </div>
+
+          <div id="cert-preview" class="cert-preview"></div>
+
+          <div class="cert-actions">
+            <button id="btn-next-paragraph" class="primary-cta" type="button">PLAY NEXT PARAGRAPH</button>
+            <button id="btn-replay" class="secondary-cta" type="button">REPLAY</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

@@ -1,0 +1,1054 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Proverb &amp; Prose — Cross-Cultural Editorial Bridge</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'EditorialSerif';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'EditorialSans';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-wood: #5a3d28;
+      --paper-cream: #faf4e8;
+      --paper-warm: #f3e8d4;
+      --paper-edge: #d8c7ab;
+      --ink-dark: #2a221c;
+      --ink-muted: #5d5044;
+      --terracotta: #c4573a;
+      --terracotta-soft: #f7dfd8;
+      --sage: #3f6f54;
+      --sage-soft: #dcebe1;
+      --amber: #c78323;
+      --amber-soft: #faecd3;
+      --shadow-card: 0 4px 14px rgba(42, 34, 28, 0.14);
+      --shadow-lift: 0 12px 28px rgba(42, 34, 28, 0.24);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-wood);
+      font-family: 'EditorialSans', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--ink-dark);
+    }
+
+    #game-canvas-host {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+    }
+
+    #game-canvas-host canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+      gap: 8px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ================= HUD BAR ================= */
+    #hud-bar {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: rgba(250, 244, 232, 0.94);
+      border: 1.5px solid var(--paper-edge);
+      border-radius: 12px;
+      padding: 7px 12px;
+      box-shadow: var(--shadow-card);
+      backdrop-filter: blur(4px);
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hud-round-badge {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .hud-round-num {
+      font-family: 'EditorialSerif', Georgia, serif;
+      font-size: 16px;
+      color: var(--terracotta);
+      letter-spacing: 0.01em;
+    }
+
+    .hud-round-title {
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--paper-warm);
+      border: 1px solid var(--paper-edge);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 13px;
+      color: var(--ink-dark);
+      white-space: nowrap;
+    }
+
+    .hud-pill strong {
+      font-family: 'EditorialSerif', Georgia, serif;
+      font-size: 15px;
+    }
+
+    /* Timer Pill */
+    .timer-pill {
+      position: relative;
+      min-width: 128px;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 3px;
+      padding: 4px 11px 6px;
+      border-radius: 10px;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .timer-pill.boosted {
+      background: #fff5e0;
+      border-color: var(--amber);
+      box-shadow: 0 0 12px rgba(199, 131, 35, 0.35);
+    }
+
+    .timer-pill.urgent {
+      background: #fde7e2;
+      border-color: var(--terracotta);
+      animation: pulseUrgent 0.9s ease-in-out infinite;
+    }
+
+    @keyframes pulseUrgent {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.03); }
+    }
+
+    .timer-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .timer-value {
+      font-family: 'EditorialSerif', Georgia, serif;
+      font-size: 15px;
+      color: var(--ink-dark);
+    }
+
+    .timer-slow-tag {
+      font-size: 10px;
+      background: var(--amber);
+      color: #fff;
+      padding: 1px 5px;
+      border-radius: 4px;
+      letter-spacing: 0.04em;
+    }
+
+    .timer-track {
+      width: 100%;
+      height: 5px;
+      background: rgba(42, 34, 28, 0.12);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .timer-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--sage);
+      border-radius: 99px;
+      transition: width 0.15s linear, background-color 0.2s;
+    }
+
+    .timer-pill.boosted .timer-fill {
+      background: var(--amber);
+    }
+
+    .timer-pill.urgent .timer-fill {
+      background: var(--terracotta);
+    }
+
+    /* Strikes */
+    .strikes-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .strike-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 1.5px solid var(--paper-edge);
+      background: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      color: transparent;
+      transition: all 0.2s;
+    }
+
+    .strike-dot.used {
+      background: var(--terracotta);
+      border-color: #9e3d24;
+      color: #fff;
+    }
+
+    /* Coffee Boost Button */
+    #btn-coffee {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--paper-warm);
+      border: 1.5px solid var(--paper-edge);
+      border-radius: 10px;
+      padding: 4px 10px;
+      min-height: 38px;
+      cursor: pointer;
+      color: var(--ink-dark);
+      font-family: inherit;
+      font-size: 12px;
+      transition: transform 0.15s, box-shadow 0.2s, background 0.2s, border-color 0.2s;
+    }
+
+    #btn-coffee img {
+      width: 28px;
+      height: 28px;
+      object-fit: contain;
+    }
+
+    #btn-coffee .coffee-meta {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      line-height: 1.15;
+    }
+
+    #btn-coffee .coffee-label {
+      font-family: 'EditorialSerif', Georgia, serif;
+      font-size: 13px;
+    }
+
+    #btn-coffee .coffee-sub {
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    #btn-coffee.ready {
+      background: #fff3da;
+      border-color: var(--amber);
+      box-shadow: 0 0 0 2px rgba(199, 131, 35, 0.25), 0 4px 10px rgba(199, 131, 35, 0.2);
+    }
+
+    #btn-coffee.ready:hover {
+      transform: translateY(-1px);
+    }
+
+    #btn-coffee.active-boost {
+      background: var(--amber);
+      border-color: #9c6211;
+      color: #fff;
+    }
+
+    #btn-coffee.active-boost .coffee-sub {
+      color: #fff6e6;
+    }
+
+    #btn-coffee:disabled {
+      opacity: 0.65;
+      cursor: default;
+    }
+
+    #btn-mute {
+      pointer-events: auto;
+      background: var(--paper-warm);
+      border: 1.5px solid var(--paper-edge);
+      border-radius: 10px;
+      min-width: 38px;
+      min-height: 38px;
+      padding: 0 10px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 12px;
+      color: var(--ink-dark);
+      transition: background 0.15s;
+    }
+
+    #btn-mute:hover {
+      background: #ebe0cb;
+    }
+
+    /* ================= WORKSPACE ================= */
+    #workspace {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(255px, 34%) 1fr;
+      gap: 12px;
+      align-items: stretch;
+      padding: 2px 4px;
+    }
+
+    .board-column {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      gap: 8px;
+    }
+
+    .section-header {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 10px;
+      background: rgba(250, 244, 232, 0.88);
+      border: 1px solid var(--paper-edge);
+      border-radius: 8px;
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .section-header strong {
+      font-family: 'EditorialSerif', Georgia, serif;
+      font-size: 14px;
+      color: var(--ink-dark);
+    }
+
+    /* Scenario Slips Tray */
+    #slips-list {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      padding-right: 2px;
+    }
+
+    .scenario-slip {
+      pointer-events: auto;
+      position: relative;
+      background: var(--paper-cream);
+      border: 1.5px solid var(--paper-edge);
+      border-left: 5px solid var(--terracotta);
+      border-radius: 9px;
+      padding: 10px 12px;
+      box-shadow: var(--shadow-card);
+      cursor: grab;
+      touch-action: none;
+      transition: transform 0.16s, box-shadow 0.16s, border-color 0.16s, opacity 0.2s;
+    }
+
+    .scenario-slip:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-lift);
+    }
+
+    .scenario-slip.selected {
+      border-color: var(--amber);
+      border-left-color: var(--amber);
+      box-shadow: 0 0 0 3px rgba(199, 131, 35, 0.35), var(--shadow-lift);
+      transform: translateY(-2px);
+    }
+
+    .scenario-slip.dragging-source {
+      opacity: 0.35;
+      transform: scale(0.97);
+    }
+
+    .scenario-slip.matched {
+      display: none;
+    }
+
+    .slip-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 5px;
+      flex-wrap: wrap;
+    }
+
+    .slip-context-tag {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--paper-warm);
+      border: 1px solid var(--paper-edge);
+      color: var(--ink-muted);
+    }
+
+    .slip-target-reg {
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    .slip-target-reg.formal {
+      background: var(--sage-soft);
+      color: #27503a;
+    }
+
+    .slip-target-reg.conversational {
+      background: var(--amber-soft);
+      color: #7d4e0d;
+    }
+
+    .slip-text {
+      font-size: 13.5px;
+      line-height: 1.42;
+      color: var(--ink-dark);
+    }
+
+    .slip-literal-note {
+      margin-top: 5px;
+      font-size: 11.5px;
+      color: var(--terracotta);
+      font-style: italic;
+      background: rgba(196, 87, 58, 0.07);
+      padding: 3px 7px;
+      border-radius: 5px;
+    }
+
+    /* Idiom Cards 2x2 Grid */
+    #cards-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .idiom-card {
+      pointer-events: auto;
+      position: relative;
+      background: var(--paper-cream);
+      border: 2px solid var(--paper-edge);
+      border-radius: 12px;
+      padding: 12px 14px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 10px;
+      cursor: pointer;
+      transition: transform 0.16s, border-color 0.16s, box-shadow 0.16s, background 0.16s;
+      overflow: hidden;
+    }
+
+    .idiom-card:hover:not(.solved) {
+      border-color: var(--amber);
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-lift);
+    }
+
+    .idiom-card.drop-hover {
+      border-color: var(--sage);
+      border-style: dashed;
+      background: #f2f9f4;
+      transform: scale(1.02);
+      box-shadow: 0 0 0 3px rgba(63, 111, 84, 0.25), var(--shadow-lift);
+    }
+
+    .idiom-card.solved {
+      background: #edf5ef;
+      border-color: var(--sage);
+      cursor: default;
+    }
+
+    .idiom-card.shake-error {
+      animation: cardShake 0.36s ease;
+      border-color: var(--terracotta);
+      background: #fdf0ec;
+    }
+
+    @keyframes cardShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-7px) rotate(-1deg); }
+      45% { transform: translateX(6px) rotate(1deg); }
+      70% { transform: translateX(-4px); }
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 0;
+    }
+
+    .card-illus-box {
+      flex-shrink: 0;
+      width: 82px;
+      height: 82px;
+      background: var(--paper-warm);
+      border: 1px solid var(--paper-edge);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 5px;
+    }
+
+    .card-illus-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .card-title-col {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .card-idiom-title {
+      font-family: 'EditorialSerif', Georgia, serif;
+      font-size: 17px;
+      line-height: 1.18;
+      color: var(--ink-dark);
+      overflow-wrap: break-word;
+    }
+
+    .register-badge {
+      display: inline-flex;
+      align-items: center;
+      align-self: flex-start;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      letter-spacing: 0.02em;
+      border: 1px solid transparent;
+    }
+
+    .register-badge.formal {
+      background: var(--sage-soft);
+      color: #214a34;
+      border-color: #a8cfb8;
+    }
+
+    .register-badge.conversational {
+      background: var(--amber-soft);
+      color: #7c4d0b;
+      border-color: #e4c185;
+    }
+
+    .register-badge.slang {
+      background: var(--terracotta-soft);
+      color: #8f321a;
+      border-color: #e6ab9b;
+    }
+
+    .card-equiv {
+      font-size: 13px;
+      line-height: 1.38;
+      color: var(--ink-muted);
+      background: rgba(243, 232, 212, 0.7);
+      border-radius: 7px;
+      padding: 7px 10px;
+      border-left: 3px solid var(--paper-edge);
+    }
+
+    .card-equiv strong {
+      color: var(--ink-dark);
+    }
+
+    .card-status-strip {
+      margin-top: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--ink-muted);
+      padding-top: 4px;
+      border-top: 1px dashed rgba(216, 199, 171, 0.7);
+    }
+
+    .card-solved-stamp {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: 'EditorialSerif', Georgia, serif;
+      font-size: 12px;
+      color: var(--sage);
+      background: var(--sage-soft);
+      padding: 2px 8px;
+      border-radius: 6px;
+      border: 1px solid #9cc7ad;
+    }
+
+    /* Crumple animation on Draft Rejection */
+    #workspace.crumpling .idiom-card,
+    #workspace.crumpling .scenario-slip {
+      transition: transform 0.55s cubic-bezier(0.5, -0.3, 0.7, 1.3), opacity 0.55s ease;
+      transform: scale(0.18) rotate(22deg) skew(14deg, -10deg);
+      opacity: 0;
+    }
+
+    /* ================= FEEDBACK RIBBON ================= */
+    #feedback-ribbon {
+      pointer-events: auto;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(250, 244, 232, 0.94);
+      border: 1.5px solid var(--paper-edge);
+      border-radius: 10px;
+      padding: 7px 14px;
+      font-size: 13px;
+      color: var(--ink-muted);
+      box-shadow: var(--shadow-card);
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    #feedback-ribbon.ok {
+      border-color: var(--sage);
+      background: #eef7f1;
+      color: #1f4731;
+    }
+
+    #feedback-ribbon.err {
+      border-color: var(--terracotta);
+      background: #fdf0ec;
+      color: #822b15;
+    }
+
+    #feedback-ribbon.boost {
+      border-color: var(--amber);
+      background: #fff6e3;
+      color: #7c4c0a;
+    }
+
+    /* ================= FLOATING DRAG GHOST ================= */
+    #drag-ghost {
+      position: fixed;
+      z-index: 90;
+      pointer-events: none;
+      width: 270px;
+      background: var(--paper-cream);
+      border: 2px solid var(--amber);
+      border-left: 5px solid var(--terracotta);
+      border-radius: 9px;
+      padding: 9px 11px;
+      box-shadow: 0 18px 36px rgba(42, 34, 28, 0.34);
+      transform: translate(-50%, -50%) rotate(-2deg) scale(1.03);
+      font-size: 13px;
+      line-height: 1.35;
+      color: var(--ink-dark);
+    }
+
+    /* ================= OVERLAYS (TITLE / COMPLETE / REJECTED / VICTORY) ================= */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(42, 31, 22, 0.42);
+      backdrop-filter: blur(3px);
+    }
+
+    .editorial-modal {
+      width: min(560px, 94vw);
+      max-height: 92dvh;
+      overflow-y: auto;
+      background: var(--paper-cream);
+      border: 2px solid var(--paper-edge);
+      border-radius: 16px;
+      padding: 22px 26px;
+      box-shadow: 0 22px 48px rgba(25, 18, 12, 0.38);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .modal-seal {
+      width: 72px;
+      height: 72px;
+      object-fit: contain;
+      filter: drop-shadow(0 4px 8px rgba(42, 34, 28, 0.2));
+    }
+
+    .modal-kicker {
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--terracotta);
+    }
+
+    .modal-title {
+      font-family: 'EditorialSerif', Georgia, serif;
+      font-size: clamp(28px, 4.2vw, 40px);
+      line-height: 1.08;
+      color: var(--ink-dark);
+    }
+
+    .modal-subtitle {
+      font-size: 14.5px;
+      line-height: 1.48;
+      color: var(--ink-muted);
+      max-width: 46ch;
+    }
+
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin: 2px 0;
+    }
+
+    .stats-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 4px 0;
+    }
+
+    .stat-box {
+      background: var(--paper-warm);
+      border: 1px solid var(--paper-edge);
+      border-radius: 10px;
+      padding: 8px 6px;
+    }
+
+    .stat-box .stat-label {
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .stat-box .stat-val {
+      font-family: 'EditorialSerif', Georgia, serif;
+      font-size: 20px;
+      color: var(--ink-dark);
+    }
+
+    .btn-primary {
+      pointer-events: auto;
+      background: var(--terracotta);
+      color: #fff;
+      border: none;
+      border-bottom: 3px solid #963a22;
+      border-radius: 10px;
+      padding: 12px 28px;
+      min-height: 46px;
+      min-width: 180px;
+      font-family: 'EditorialSerif', Georgia, serif;
+      font-size: 18px;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(196, 87, 58, 0.3);
+      transition: transform 0.12s, background 0.15s;
+    }
+
+    .btn-primary:hover {
+      background: #b54b2f;
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:active {
+      transform: translateY(1px);
+    }
+
+    .btn-secondary {
+      background: var(--paper-warm);
+      color: var(--ink-dark);
+      border: 1.5px solid var(--paper-edge);
+      border-radius: 10px;
+      padding: 9px 18px;
+      min-height: 42px;
+      font-family: inherit;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .modal-hint {
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    /* ================= COMPACT / MOBILE LANDSCAPE (844x390 & 820px editor pane) ================= */
+    @media (max-width: 900px), (max-height: 500px) {
+      #ui-root {
+        padding: 6px 8px;
+        gap: 5px;
+      }
+      #hud-bar {
+        padding: 4px 8px;
+        gap: 5px;
+      }
+      .hud-round-num { font-size: 14px; }
+      .hud-round-title { display: none; }
+      .hud-pill { padding: 3px 8px; font-size: 12px; }
+      .timer-pill { min-width: 106px; padding: 3px 8px 4px; }
+      #btn-coffee { min-height: 34px; padding: 2px 8px; }
+      #btn-coffee img { width: 22px; height: 22px; }
+      #btn-coffee .coffee-label { font-size: 12px; }
+      #btn-coffee .coffee-sub { font-size: 10px; }
+      #workspace {
+        grid-template-columns: minmax(220px, 36%) 1fr;
+        gap: 8px;
+      }
+      .section-header { padding: 3px 8px; font-size: 11px; }
+      .section-header strong { font-size: 12.5px; }
+      .scenario-slip { padding: 7px 9px; }
+      .slip-text { font-size: 12px; line-height: 1.32; }
+      .slip-literal-note { font-size: 10.5px; margin-top: 3px; }
+      #cards-grid { gap: 6px; }
+      .idiom-card { padding: 6px 8px; gap: 4px; }
+      .card-illus-box { width: 44px; height: 44px; }
+      .card-idiom-title { font-size: 14px; }
+      .register-badge { font-size: 10px; padding: 1px 6px; }
+      .card-equiv { font-size: 11px; padding: 3px 6px; line-height: 1.25; }
+      .card-status-strip { font-size: 10px; }
+      #feedback-ribbon { min-height: 34px; padding: 4px 10px; font-size: 12px; }
+      .editorial-modal { padding: 14px 18px; gap: 8px; }
+      .modal-seal { width: 50px; height: 50px; }
+      .modal-title { font-size: 26px; }
+      .modal-subtitle { font-size: 13px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-canvas-host"></div>
+
+  <div id="ui-root">
+    <!-- Top Editorial HUD -->
+    <header id="hud-bar" class="hidden" aria-label="Editorial HUD">
+      <div class="hud-group">
+        <div class="hud-round-badge">
+          <span class="hud-round-num" id="hud-round-num">Round 1 / 5</span>
+          <span class="hud-round-title" id="hud-round-title">The Academic Desk</span>
+        </div>
+        <div class="hud-pill timer-pill" id="hud-timer-pill">
+          <div class="timer-top-row">
+            <span>Deadline</span>
+            <span class="timer-slow-tag hidden" id="hud-slow-tag">0.35×</span>
+            <span class="timer-value" id="hud-timer-val">70s</span>
+          </div>
+          <div class="timer-track"><div class="timer-fill" id="hud-timer-fill"></div></div>
+        </div>
+        <div class="hud-pill" aria-label="Editorial strikes">
+          <span>Strikes</span>
+          <span class="strikes-row" id="hud-strikes">
+            <span class="strike-dot">✕</span>
+            <span class="strike-dot">✕</span>
+            <span class="strike-dot">✕</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <div class="hud-pill">
+          <span>Score</span>
+          <strong id="hud-score">0</strong>
+        </div>
+        <div class="hud-pill">
+          <span>Streak</span>
+          <strong id="hud-streak">0</strong>
+        </div>
+        <button id="btn-coffee" type="button" disabled title="Slows the countdown timer (Shortcut: C)">
+          <img src="assets/sprites/coffee_mug.png" alt="Espresso cup">
+          <span class="coffee-meta">
+            <span class="coffee-label" id="coffee-label">Coffee Boost</span>
+            <span class="coffee-sub" id="coffee-sub">Charge 0/2</span>
+          </span>
+        </button>
+        <button id="btn-mute" type="button" aria-label="Toggle audio">Sound</button>
+      </div>
+    </header>
+
+    <!-- Main Editorial Workspace -->
+    <main id="workspace" class="hidden">
+      <section class="board-column" aria-label="Contextual Scenario Slips">
+        <div class="section-header">
+          <strong>Manuscript Slips</strong>
+          <span id="slips-remaining-label">3 remaining</span>
+        </div>
+        <div id="slips-list"></div>
+      </section>
+
+      <section class="board-column" aria-label="Illustrated Idiom Cards">
+        <div class="section-header">
+          <strong>Idiom &amp; Proverb Cards</strong>
+          <span id="control-hint-label">Drag a slip onto a card (or tap both)</span>
+        </div>
+        <div id="cards-grid"></div>
+      </section>
+    </main>
+
+    <!-- Bottom Editorial Feedback Ribbon -->
+    <footer id="feedback-ribbon" class="hidden" role="status" aria-live="polite">
+      <span id="feedback-text">Match each manuscript scenario to the natural English idiom — watch the register badge!</span>
+    </footer>
+  </div>
+
+  <!-- Floating Drag Ghost -->
+  <div id="drag-ghost" class="hidden"></div>
+
+  <!-- Title Overlay -->
+  <div id="overlay-title" class="overlay-backdrop">
+    <div class="editorial-modal">
+      <img class="modal-seal" src="assets/sprites/wax_seal.png" alt="Proverb and Prose wax seal">
+      <div class="modal-kicker">Cross-Cultural Editorial Desk · G9–G12</div>
+      <h1 class="modal-title">Proverb &amp; Prose</h1>
+      <p class="modal-subtitle">
+        Bridge English idioms, rhetorical proverbs, and international metaphors.
+        Drag each manuscript slip onto the matching idiom card — avoid literal-translation traps and overly casual slang in formal essays.
+      </p>
+      <div class="legend-row">
+        <span class="register-badge formal">Formal / Academic</span>
+        <span class="register-badge conversational">Conversational</span>
+        <span class="register-badge slang">Casual Slang (Essay Trap)</span>
+      </div>
+      <div class="modal-hint" id="title-best-score"></div>
+      <button id="btn-start" class="btn-primary" type="button">Open Editorial Desk</button>
+      <div class="modal-hint" id="title-controls-hint">Drag &amp; drop slips onto cards, or tap to pair · Press C for Coffee Boost</div>
+    </div>
+  </div>
+
+  <!-- Round Complete Overlay -->
+  <div id="overlay-round-complete" class="overlay-backdrop hidden">
+    <div class="editorial-modal">
+      <img class="modal-seal" src="assets/sprites/wax_seal.png" alt="Published wax seal">
+      <div class="modal-kicker">Proof Approved</div>
+      <h2 class="modal-title" id="rc-title">Round Published!</h2>
+      <p class="modal-subtitle" id="rc-summary"></p>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">Time Bonus</div>
+          <div class="stat-val" id="rc-time-bonus">+0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Round Accuracy</div>
+          <div class="stat-val" id="rc-accuracy">100%</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Total Score</div>
+          <div class="stat-val" id="rc-total-score">0</div>
+        </div>
+      </div>
+      <button id="btn-next-round" class="btn-primary" type="button">Next Revision</button>
+    </div>
+  </div>
+
+  <!-- Draft Rejected (Game Over) Overlay -->
+  <div id="overlay-rejected" class="overlay-backdrop hidden">
+    <div class="editorial-modal">
+      <div class="modal-kicker">Editorial Desk Alert</div>
+      <h2 class="modal-title">Draft Rejected</h2>
+      <p class="modal-subtitle" id="rej-reason">Your manuscript crumpled into sad confetti before going to print.</p>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">Round Reached</div>
+          <div class="stat-val" id="rej-round">1 / 5</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Score</div>
+          <div class="stat-val" id="rej-score">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Best Score</div>
+          <div class="stat-val" id="rej-best">0</div>
+        </div>
+      </div>
+      <button id="btn-retry-round" class="btn-primary" type="button">Revise Round Again</button>
+      <button id="btn-restart-all" class="btn-secondary" type="button">Restart from Round 1</button>
+    </div>
+  </div>
+
+  <!-- Victory Overlay -->
+  <div id="overlay-victory" class="overlay-backdrop hidden">
+    <div class="editorial-modal">
+      <img class="modal-seal" src="assets/sprites/wax_seal.png" alt="Chief Editor wax seal">
+      <div class="modal-kicker">Global Edition Complete</div>
+      <h2 class="modal-title">Edition Published!</h2>
+      <p class="modal-subtitle" id="vic-summary">
+        You bridged every cross-cultural idiom and safeguarded academic register across all five desks.
+      </p>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">Final Score</div>
+          <div class="stat-val" id="vic-score">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Editorial Rank</div>
+          <div class="stat-val" id="vic-rank">Chief Editor</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Best Score</div>
+          <div class="stat-val" id="vic-best">0</div>
+        </div>
+      </div>
+      <button id="btn-play-again" class="btn-primary" type="button">Publish New Edition</button>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
