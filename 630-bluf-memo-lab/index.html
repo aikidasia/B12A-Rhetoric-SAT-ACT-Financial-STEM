@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>BLUF Memo Lab</title>
+  <link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+
+  <div id="app" class="app-shell">
+    <!-- Top Workspace HUD Bar -->
+    <header id="hud-bar" class="hud-bar hidden" aria-label="Sprint Status">
+      <div class="hud-left">
+        <div class="brand-pill">
+          <span class="brand-dot"></span>
+          <span class="brand-title">BLUF MEMO LAB</span>
+        </div>
+        <div class="memo-stepper" id="memo-stepper" aria-label="Memo Progress">
+          <span class="step-pill active" data-step="0">1. Cloud</span>
+          <span class="step-pill" data-step="1">2. Launch</span>
+          <span class="step-pill" data-step="2">3. Audit</span>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="timer-pill" id="timer-pill">
+          <span class="timer-label">BRIEFING IN</span>
+          <span class="timer-value" id="timer-value">03:00</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="score-pill">
+          <span class="score-label">SCORE</span>
+          <span class="score-value" id="score-value">0</span>
+        </div>
+        <button id="mute-btn" class="icon-btn" type="button" aria-label="Toggle Sound" title="Toggle Sound">
+          <span id="mute-icon">🔊</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Split Workspace -->
+    <main id="workspace" class="workspace hidden">
+      <!-- Left Pane: Messy Draft Email -->
+      <section class="pane pane-draft" aria-label="Messy Email Draft">
+        <div class="pane-header">
+          <div class="pane-title-row">
+            <span class="pane-badge badge-draft">MESSY DRAFT</span>
+            <h2 id="draft-subject" class="pane-heading">Re: Fwd: Thoughts on Q3 stuff...</h2>
+          </div>
+          <div class="draft-meta" id="draft-meta">
+            <span id="draft-from">From: Ops Team</span>
+            <span class="meta-sep">•</span>
+            <span id="draft-words">390 words</span>
+            <span class="meta-sep">•</span>
+            <span id="tone-counter" class="tone-counter">2 tone traps</span>
+          </div>
+        </div>
+
+        <div class="draft-instructions" id="draft-instructions">
+          Click or drag <span class="hint-chip chip-blue">blue tiles</span> into the BLUF grid. Click <span class="hint-chip chip-coral">coral phrases</span> to neutralize tone.
+        </div>
+
+        <div id="draft-body" class="draft-body"></div>
+
+        <!-- Sudden Executive Update Banner / Tray -->
+        <div id="exec-alert-box" class="exec-alert-box hidden" role="status" aria-live="polite">
+          <div class="exec-alert-header">
+            <img id="exec-avatar" class="exec-avatar" src="assets/sprites/exec_cfo.png" alt="Executive">
+            <div class="exec-alert-copy">
+              <div class="exec-alert-title">
+                <span class="urgent-tag">URGENT EXEC UPDATE</span>
+                <span id="exec-name">CFO — Maya Chen</span>
+              </div>
+              <p id="exec-message" class="exec-message"></p>
+            </div>
+          </div>
+          <div id="exec-tile-tray" class="exec-tile-tray"></div>
+        </div>
+      </section>
+
+      <!-- Right Pane: BLUF Memo Grid & Clarity Meters -->
+      <section class="pane pane-bluf" aria-label="BLUF Executive Memo Builder">
+        <div class="pane-header bluf-header">
+          <div class="pane-title-row">
+            <span class="pane-badge badge-bluf">BLUF MEMO GRID</span>
+            <h2 id="bluf-title" class="pane-heading">Executive Brief</h2>
+          </div>
+
+          <!-- Live Before-and-After Clarity Meters -->
+          <div class="clarity-meters" aria-label="Before and After Clarity Meters">
+            <div class="meter-row">
+              <div class="meter-label-row">
+                <span class="meter-name">Clarity</span>
+                <span class="meter-nums">
+                  <span class="meter-before" id="m-clarity-before">24%</span>
+                  <span class="meter-arrow">→</span>
+                  <span class="meter-after" id="m-clarity-after">24%</span>
+                </span>
+              </div>
+              <div class="meter-track">
+                <div class="meter-baseline" id="m-clarity-base" style="width: 24%"></div>
+                <div class="meter-fill fill-clarity" id="m-clarity-fill" style="width: 24%"></div>
+              </div>
+            </div>
+
+            <div class="meter-row">
+              <div class="meter-label-row">
+                <span class="meter-name">Concise</span>
+                <span class="meter-nums">
+                  <span class="meter-before" id="m-concise-before">18%</span>
+                  <span class="meter-arrow">→</span>
+                  <span class="meter-after" id="m-concise-after">18%</span>
+                </span>
+              </div>
+              <div class="meter-track">
+                <div class="meter-baseline" id="m-concise-base" style="width: 18%"></div>
+                <div class="meter-fill fill-concise" id="m-concise-fill" style="width: 18%"></div>
+              </div>
+            </div>
+
+            <div class="meter-row">
+              <div class="meter-label-row">
+                <span class="meter-name">Pro Tone</span>
+                <span class="meter-nums">
+                  <span class="meter-before" id="m-tone-before">30%</span>
+                  <span class="meter-arrow">→</span>
+                  <span class="meter-after" id="m-tone-after">30%</span>
+                </span>
+              </div>
+              <div class="meter-track">
+                <div class="meter-baseline" id="m-tone-base" style="width: 30%"></div>
+                <div class="meter-fill fill-tone" id="m-tone-fill" style="width: 30%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Snap-in Grid Slots -->
+        <div id="bluf-grid" class="bluf-grid"></div>
+
+        <!-- Coaching Toast -->
+        <div id="coach-toast" class="coach-toast hidden" role="status"></div>
+
+        <!-- Approval Stamp Overlay (shown briefly on memo completion) -->
+        <div id="memo-approved-banner" class="memo-approved-banner hidden">
+          <img src="assets/sprites/approved_stamp.png" alt="Approved" class="approved-stamp-img">
+          <div class="approved-copy">
+            <div class="approved-title">MEMO BRIEFING-READY!</div>
+            <div id="approved-sub" class="approved-sub">Clarity jumped +74%</div>
+          </div>
+          <button id="next-memo-btn" class="primary-btn btn-sm" type="button">Next Memo →</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Title Overlay -->
+    <div id="title-overlay" class="modal-overlay">
+      <div class="title-card">
+        <div class="title-eyebrow">STARTUP OPERATIONS DESK • SPRINT EDITION</div>
+        <h1 class="game-title">BLUF MEMO LAB</h1>
+        <p class="title-subtitle">
+          Turn 3 buried, rambling emails into crisp <strong>Bottom Line Up Front</strong> executive memos before the leadership briefing begins.
+        </p>
+
+        <div class="title-pillars">
+          <div class="pillar-item">
+            <span class="pillar-num">01</span>
+            <div>
+              <strong>Lead With The Ask</strong>
+              <span>Pull the buried decision to the opening BLUF slot.</span>
+            </div>
+          </div>
+          <div class="pillar-item">
+            <span class="pillar-num">02</span>
+            <div>
+              <strong>Parallel Metrics</strong>
+              <span>Snap scattered numbers into scannable bullets.</span>
+            </div>
+          </div>
+          <div class="pillar-item">
+            <span class="pillar-num">03</span>
+            <div>
+              <strong>Calm Tone &amp; Exec Pings</strong>
+              <span>Trim passive-aggressive lines &amp; react to sudden updates.</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="title-actions">
+          <button id="start-btn" class="primary-btn btn-lg" type="button">Start Sprint</button>
+          <div id="best-score-badge" class="best-score-badge hidden">Best Score: 0</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Briefing Results Overlay -->
+    <div id="results-overlay" class="modal-overlay hidden">
+      <div class="results-card">
+        <div class="results-top">
+          <div class="results-badge-wrap">
+            <img src="assets/sprites/approved_stamp.png" alt="Briefing Seal" class="results-seal">
+            <div id="results-grade" class="results-grade">A+</div>
+          </div>
+          <div class="results-headline">
+            <div id="results-eyebrow" class="title-eyebrow">LEADERSHIP BRIEFING READY</div>
+            <h2 id="results-title" class="results-title">Executive Desk Cleared!</h2>
+            <p id="results-summary" class="results-summary"></p>
+          </div>
+        </div>
+
+        <div class="results-stats-grid">
+          <div class="stat-box">
+            <span class="stat-label">FINAL SCORE</span>
+            <span id="res-score" class="stat-val">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">MEMOS READY</span>
+            <span id="res-memos" class="stat-val">3 / 3</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">AVG CLARITY GAIN</span>
+            <span id="res-clarity" class="stat-val stat-green">+72%</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">TIME LEFT</span>
+            <span id="res-time" class="stat-val">01:20</span>
+          </div>
+        </div>
+
+        <div id="results-memo-list" class="results-memo-list"></div>
+
+        <div class="results-actions">
+          <button id="play-again-btn" class="primary-btn btn-lg" type="button">Play Again</button>
+          <div id="results-best" class="best-score-badge">Best Score: 0</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Drag Ghost -->
+  <div id="drag-ghost" class="drag-ghost hidden" aria-hidden="true"></div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

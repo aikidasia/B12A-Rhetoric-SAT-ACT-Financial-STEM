@@ -1,0 +1,1299 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Essay Arc Studio</title>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --ink-dark: #2c1e12;
+      --ink-mid: #533b27;
+      --ink-muted: #7b5f46;
+      --paper-cream: #fbf5e6;
+      --paper-warm: #f4ead2;
+      --paper-line: rgba(155, 126, 92, 0.24);
+      --margin-red: rgba(188, 76, 58, 0.34);
+      --gold-glow: #e8a427;
+      --gold-soft: rgba(245, 184, 65, 0.22);
+      --teal-accent: #1f7a65;
+      --teal-soft: rgba(31, 122, 101, 0.14);
+      --warn-rust: #b8422c;
+      --warn-soft: rgba(184, 66, 44, 0.12);
+      --desk-shadow: 0 12px 32px rgba(26, 15, 7, 0.36);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #4b3321;
+      color: var(--ink-dark);
+      font-family: 'Spectral', Georgia, serif;
+      user-select: none;
+    }
+
+    #desk-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: block;
+      z-index: 0;
+      touch-action: none;
+    }
+
+    /* Main Studio Workspace */
+    .studio-shell {
+      position: relative;
+      z-index: 2;
+      width: 100vw;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding: max(12px, env(safe-area-inset-top))
+               max(14px, env(safe-area-inset-right))
+               max(12px, env(safe-area-inset-bottom))
+               max(14px, env(safe-area-inset-left));
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    /* Top Studio HUD Bar */
+    .studio-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      pointer-events: auto;
+      background: rgba(44, 29, 17, 0.84);
+      border: 1.5px solid rgba(232, 184, 98, 0.45);
+      border-radius: 12px;
+      padding: 8px 14px;
+      color: #fdf5e4;
+      box-shadow: 0 6px 20px rgba(20, 11, 5, 0.34);
+      backdrop-filter: blur(4px);
+    }
+
+    .hud-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .hud-title {
+      font-family: 'Spectral', serif;
+      font-weight: 700;
+      font-size: 19px;
+      letter-spacing: 0.02em;
+      color: #f9d98c;
+      margin: 0;
+    }
+
+    .hud-badge {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(245, 184, 65, 0.18);
+      border: 1px solid rgba(245, 184, 65, 0.45);
+      color: #fbe3a4;
+    }
+
+    .hud-stats {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      font-family: 'SpaceMono', monospace;
+      font-size: 13px;
+      background: rgba(255, 245, 224, 0.08);
+      border: 1px solid rgba(232, 184, 98, 0.25);
+      border-radius: 8px;
+      padding: 4px 10px;
+    }
+
+    .stat-pill .stat-label {
+      font-size: 11px;
+      color: #d6be9c;
+      text-transform: uppercase;
+    }
+
+    .stat-pill .stat-val {
+      font-weight: 700;
+      font-size: 15px;
+      color: #fff6e5;
+    }
+
+    .stat-pill.timer-slow {
+      border-color: #f5b841;
+      background: rgba(245, 184, 65, 0.25);
+      box-shadow: 0 0 12px rgba(245, 184, 65, 0.45);
+    }
+
+    .stat-pill.timer-low {
+      border-color: #e25d47;
+      background: rgba(226, 93, 71, 0.26);
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      font-family: 'SpaceMono', monospace;
+      font-weight: 700;
+      font-size: 12px;
+      min-height: 36px;
+      padding: 6px 11px;
+      border-radius: 8px;
+      border: 1px solid rgba(232, 184, 98, 0.45);
+      background: rgba(251, 245, 230, 0.12);
+      color: #fdf5e4;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .icon-btn:hover, .icon-btn:focus-visible {
+      background: rgba(245, 184, 65, 0.26);
+      outline: none;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Two-column Editorial Studio Grid */
+    .studio-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1.42fr) minmax(290px, 0.92fr);
+      gap: 12px;
+      pointer-events: none;
+    }
+
+    /* Left: Editorial Notebook Sheet */
+    .notebook-panel {
+      pointer-events: auto;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      background:
+        linear-gradient(90deg, transparent 0, transparent 42px, var(--margin-red) 42px, var(--margin-red) 43.5px, transparent 43.5px),
+        repeating-linear-gradient(180deg, var(--paper-cream) 0px, var(--paper-cream) 29px, var(--paper-line) 29px, var(--paper-line) 30px);
+      border-radius: 10px 14px 14px 10px;
+      border: 1.5px solid #c9b189;
+      box-shadow: var(--desk-shadow), inset 6px 0 14px rgba(105, 74, 42, 0.14);
+      overflow: hidden;
+    }
+
+    .notebook-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 18px 10px 54px;
+      background: linear-gradient(180deg, rgba(244, 234, 210, 0.96), rgba(251, 245, 230, 0.92));
+      border-bottom: 1.5px solid rgba(155, 126, 92, 0.35);
+      flex-wrap: wrap;
+    }
+
+    .draft-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .draft-title {
+      margin: 0;
+      font-size: 21px;
+      font-weight: 700;
+      color: var(--ink-dark);
+      line-height: 1.15;
+    }
+
+    .draft-sub {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .draft-cue {
+      font-size: 13px;
+      color: #6b461e;
+      background: rgba(245, 184, 65, 0.22);
+      border: 1px solid rgba(212, 138, 32, 0.45);
+      border-radius: 8px;
+      padding: 4px 10px;
+      max-width: 340px;
+      line-height: 1.25;
+    }
+
+    .notebook-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 12px 16px 14px 54px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Paragraph Blocks */
+    .para-card {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 168px;
+      gap: 12px;
+      align-items: start;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1.5px solid transparent;
+      background: rgba(255, 251, 241, 0.72);
+      cursor: pointer;
+      transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease, transform 0.12s ease;
+    }
+
+    .para-card:hover {
+      background: rgba(255, 252, 244, 0.94);
+    }
+
+    .para-card.needs-work {
+      border-color: rgba(184, 66, 44, 0.42);
+      background: rgba(255, 245, 236, 0.86);
+    }
+
+    .para-card.selected {
+      border-color: var(--teal-accent);
+      background: #fffdf7;
+      box-shadow: 0 0 0 2px rgba(31, 122, 101, 0.22), 0 6px 16px rgba(44, 29, 17, 0.12);
+    }
+
+    .para-card.refined {
+      border-color: rgba(31, 122, 101, 0.45);
+      background: rgba(242, 251, 246, 0.82);
+    }
+
+    .para-card.anchor {
+      border-color: rgba(155, 126, 92, 0.35);
+      cursor: default;
+    }
+
+    .para-role-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+      flex-wrap: wrap;
+    }
+
+    .para-role {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-mid);
+    }
+
+    .para-status {
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 999px;
+    }
+
+    .para-status.weak {
+      background: var(--warn-soft);
+      color: var(--warn-rust);
+      border: 1px solid rgba(184, 66, 44, 0.35);
+    }
+
+    .para-status.strong {
+      background: var(--teal-soft);
+      color: var(--teal-accent);
+      border: 1px solid rgba(31, 122, 101, 0.35);
+    }
+
+    .para-status.tell {
+      background: rgba(212, 138, 32, 0.18);
+      color: #8c550a;
+      border: 1px solid rgba(212, 138, 32, 0.45);
+    }
+
+    .para-text {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.48;
+      color: var(--ink-dark);
+    }
+
+    .para-card.needs-work .para-text {
+      text-decoration: underline wavy rgba(184, 66, 44, 0.55);
+      text-underline-offset: 3px;
+    }
+
+    /* Glowing Margin Notes */
+    .margin-note {
+      font-size: 12.5px;
+      line-height: 1.32;
+      padding: 7px 9px;
+      border-radius: 7px;
+      border-left: 3px solid rgba(155, 126, 92, 0.45);
+      background: rgba(244, 234, 210, 0.7);
+      color: var(--ink-mid);
+      transition: all 0.25s ease;
+    }
+
+    .margin-note.glowing {
+      border-left-color: var(--gold-glow);
+      background: linear-gradient(135deg, rgba(255, 243, 204, 0.96), rgba(252, 232, 173, 0.88));
+      color: #4b2f06;
+      font-weight: 700;
+      box-shadow: 0 0 14px rgba(245, 184, 65, 0.45);
+    }
+
+    .margin-note.warning {
+      border-left-color: var(--warn-rust);
+      background: rgba(252, 235, 230, 0.9);
+      color: #7c2416;
+    }
+
+    /* Inline Revision Choices Drawer */
+    .revision-drawer {
+      border-top: 2px solid rgba(212, 138, 32, 0.48);
+      background: linear-gradient(180deg, #f6ecd5, #efe1c1);
+      padding: 10px 16px 12px 54px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .revision-drawer.hidden {
+      display: none;
+    }
+
+    .revision-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .revision-title {
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: #5b3b18;
+      text-transform: uppercase;
+    }
+
+    .revision-feedback {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--teal-accent);
+    }
+
+    .revision-feedback.warn {
+      color: var(--warn-rust);
+    }
+
+    .choices-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .choice-btn {
+      text-align: left;
+      font-family: 'Spectral', serif;
+      font-size: 13.5px;
+      line-height: 1.35;
+      color: var(--ink-dark);
+      background: #fffcf5;
+      border: 1.5px solid #c9b189;
+      border-radius: 8px;
+      padding: 8px 10px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-height: 44px;
+      transition: transform 0.1s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .choice-btn:hover, .choice-btn:focus-visible {
+      border-color: var(--teal-accent);
+      box-shadow: 0 4px 12px rgba(31, 122, 101, 0.18);
+      outline: none;
+      transform: translateY(-1px);
+    }
+
+    .choice-btn.picked-strong {
+      border-color: var(--teal-accent);
+      background: #eefaf4;
+      box-shadow: 0 0 0 2px rgba(31, 122, 101, 0.25);
+    }
+
+    .choice-btn.picked-weak {
+      border-color: var(--warn-rust);
+      background: #fdf0ec;
+    }
+
+    .choice-tag {
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+    }
+
+    /* Editorial Stamp Banner on Completion */
+    .stamp-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(251, 245, 230, 0.58);
+      z-index: 6;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .stamp-overlay.visible {
+      opacity: 1;
+    }
+
+    .stamp-badge {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 24px;
+      border: 4px double var(--teal-accent);
+      border-radius: 12px;
+      background: rgba(255, 250, 236, 0.96);
+      color: var(--teal-accent);
+      transform: rotate(-6deg) scale(1.04);
+      box-shadow: 0 12px 28px rgba(26, 15, 7, 0.28);
+    }
+
+    .stamp-badge img {
+      width: 58px;
+      height: 58px;
+      object-fit: contain;
+    }
+
+    .stamp-text-main {
+      font-family: 'SpaceMono', monospace;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+    }
+
+    .stamp-text-sub {
+      font-family: 'Spectral', serif;
+      font-size: 14px;
+      color: var(--ink-mid);
+    }
+
+    /* Printer Jam Lock Overlay on Notebook */
+    .jam-lock-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 7;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(44, 24, 14, 0.58);
+      backdrop-filter: blur(2px);
+      padding: 16px;
+    }
+
+    .jam-lock-overlay.visible {
+      display: flex;
+    }
+
+    .jam-lock-card {
+      background: #fff7e8;
+      border: 2.5px solid var(--warn-rust);
+      border-radius: 14px;
+      padding: 18px 22px;
+      text-align: center;
+      max-width: 380px;
+      box-shadow: 0 14px 32px rgba(20, 10, 4, 0.45);
+    }
+
+    .jam-lock-card h3 {
+      margin: 0 0 6px;
+      font-family: 'SpaceMono', monospace;
+      color: var(--warn-rust);
+      font-size: 16px;
+    }
+
+    .jam-lock-card p {
+      margin: 0 0 12px;
+      font-size: 14.5px;
+      color: var(--ink-mid);
+    }
+
+    .jam-repair-btn {
+      font-family: 'SpaceMono', monospace;
+      font-weight: 700;
+      font-size: 14px;
+      padding: 10px 18px;
+      min-height: 44px;
+      border-radius: 10px;
+      border: none;
+      background: var(--warn-rust);
+      color: #fffaf0;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(184, 66, 44, 0.35);
+    }
+
+    .jam-repair-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Right Column: Radar + Arc + Desk Props */
+    .side-column {
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 0;
+    }
+
+    .radar-panel {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: rgba(251, 245, 230, 0.94);
+      border: 1.5px solid #c9b189;
+      border-radius: 14px;
+      padding: 10px 12px;
+      box-shadow: var(--desk-shadow);
+    }
+
+    .panel-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .panel-title {
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-mid);
+      margin: 0;
+    }
+
+    .target-pill {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: #8c550a;
+      background: rgba(245, 184, 65, 0.24);
+      border: 1px solid rgba(212, 138, 32, 0.5);
+      border-radius: 999px;
+      padding: 2px 8px;
+    }
+
+    .radar-canvas-wrap {
+      flex: 1.35;
+      min-height: 155px;
+      position: relative;
+    }
+
+    #radar-canvas, #arc-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .arc-section {
+      border-top: 1px dashed rgba(155, 126, 92, 0.42);
+      padding-top: 6px;
+      margin-top: 4px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .arc-canvas-wrap {
+      height: 82px;
+      position: relative;
+    }
+
+    /* Desk Props Row (Coffee Mug, Printer, Draft Stack) */
+    .props-tray {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .prop-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      padding: 8px 6px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(232, 184, 98, 0.42);
+      background: rgba(44, 29, 17, 0.84);
+      color: #fdf5e4;
+      box-shadow: 0 8px 20px rgba(20, 11, 5, 0.34);
+      cursor: pointer;
+      min-height: 106px;
+      transition: transform 0.12s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .prop-card:hover:not(:disabled) {
+      transform: translateY(-2px);
+      border-color: #f5b841;
+    }
+
+    .prop-card:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    .prop-card:disabled {
+      opacity: 0.72;
+      cursor: default;
+    }
+
+    .prop-card.active-glow {
+      border-color: #f5b841;
+      box-shadow: 0 0 18px rgba(245, 184, 65, 0.55);
+    }
+
+    .prop-card.jam-alert {
+      border-color: #ef634b;
+      background: rgba(112, 28, 16, 0.92);
+      box-shadow: 0 0 18px rgba(239, 99, 75, 0.65);
+      animation: jamPulse 0.9s infinite alternate;
+    }
+
+    @keyframes jamPulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.03); }
+    }
+
+    .prop-sprite {
+      width: 56px;
+      height: 56px;
+      object-fit: contain;
+      pointer-events: none;
+    }
+
+    /* 2x1 Sprite Sheet Crop for Desk Printer */
+    .printer-sprite {
+      width: 58px;
+      height: 58px;
+      background-image: url('assets/sprites/desk_printer_2x1.png');
+      background-size: 200% 100%;
+      background-repeat: no-repeat;
+      background-position: 0% 0%;
+      pointer-events: none;
+    }
+
+    .printer-sprite.jammed {
+      background-position: 100% 0%;
+    }
+
+    .prop-label {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      text-align: center;
+      line-height: 1.2;
+    }
+
+    .prop-sub {
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      color: #f4d494;
+      text-align: center;
+    }
+
+    /* Steam animation over coffee mug */
+    .steam-wrap {
+      position: absolute;
+      top: 2px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 5px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    .prop-card.ready-steam .steam-wrap,
+    .prop-card.active-glow .steam-wrap {
+      opacity: 1;
+    }
+
+    .steam-wisp {
+      width: 4px;
+      height: 16px;
+      border-radius: 4px;
+      background: rgba(255, 244, 222, 0.72);
+      filter: blur(1px);
+      animation: steamRise 1.8s ease-in-out infinite;
+    }
+
+    .steam-wisp:nth-child(2) { animation-delay: 0.45s; height: 20px; }
+    .steam-wisp:nth-child(3) { animation-delay: 0.9s; height: 14px; }
+
+    @keyframes steamRise {
+      0% { transform: translateY(6px) scaleX(0.8); opacity: 0; }
+      45% { opacity: 0.85; }
+      100% { transform: translateY(-10px) scaleX(1.3); opacity: 0; }
+    }
+
+    /* Title & Summary Modal Overlays */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(30, 18, 9, 0.56);
+      backdrop-filter: blur(3px);
+    }
+
+    .overlay-backdrop.hidden {
+      display: none;
+    }
+
+    .editorial-modal {
+      width: min(560px, 94vw);
+      background:
+        repeating-linear-gradient(180deg, var(--paper-cream) 0px, var(--paper-cream) 29px, var(--paper-line) 29px, var(--paper-line) 30px);
+      border: 2px solid #c9b189;
+      border-radius: 16px;
+      padding: 26px 28px;
+      box-shadow: 0 22px 54px rgba(16, 9, 4, 0.55);
+      text-align: center;
+      color: var(--ink-dark);
+    }
+
+    .modal-kicker {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--teal-accent);
+      margin-bottom: 6px;
+    }
+
+    .modal-title {
+      margin: 0 0 10px;
+      font-size: clamp(28px, 4.5vw, 40px);
+      font-weight: 700;
+      color: var(--ink-dark);
+      line-height: 1.1;
+    }
+
+    .modal-lead {
+      margin: 0 auto 18px;
+      font-size: 16px;
+      line-height: 1.48;
+      color: var(--ink-mid);
+      max-width: 460px;
+    }
+
+    .modal-props-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .modal-props-row img {
+      width: 64px;
+      height: 64px;
+      object-fit: contain;
+      filter: drop-shadow(0 6px 10px rgba(44, 29, 17, 0.25));
+    }
+
+    .primary-cta {
+      font-family: 'SpaceMono', monospace;
+      font-weight: 700;
+      font-size: 16px;
+      padding: 13px 30px;
+      min-height: 48px;
+      border-radius: 10px;
+      border: 2px solid #165949;
+      background: linear-gradient(180deg, #258d75, #1b6f5c);
+      color: #fffcf5;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(27, 111, 92, 0.35);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+
+    .primary-cta:hover, .primary-cta:focus-visible {
+      filter: brightness(1.08);
+      outline: none;
+    }
+
+    .primary-cta:active {
+      transform: scale(0.97);
+    }
+
+    .summary-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin: 16px 0 18px;
+    }
+
+    .summary-stat {
+      background: rgba(255, 252, 245, 0.88);
+      border: 1.5px solid #c9b189;
+      border-radius: 10px;
+      padding: 10px 8px;
+    }
+
+    .summary-stat-val {
+      font-family: 'SpaceMono', monospace;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--teal-accent);
+    }
+
+    .summary-stat-lbl {
+      font-family: 'SpaceMono', monospace;
+      font-size: 10.5px;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+      margin-top: 3px;
+    }
+
+    .best-arc-note {
+      font-size: 14.5px;
+      color: #5b3b18;
+      background: rgba(245, 184, 65, 0.22);
+      border: 1px solid rgba(212, 138, 32, 0.45);
+      border-radius: 10px;
+      padding: 9px 12px;
+      margin-bottom: 18px;
+    }
+
+    /* Hide workspace DOM behind title/summary overlays so modals float cleanly over the live sunlit desk canvas */
+    .studio-shell.modal-hidden {
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    /* Responsive adjustments for Editor Pane & Mobile */
+    @media (max-width: 960px) {
+      .studio-grid {
+        grid-template-columns: minmax(0, 1.25fr) minmax(245px, 0.9fr);
+      }
+      .para-card {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 6px;
+      }
+      .choices-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Compact Landscape Phone (e.g. 844x390) */
+    @media (max-height: 500px) {
+      .studio-shell {
+        padding: 6px 10px;
+        gap: 6px;
+      }
+      .studio-hud {
+        padding: 4px 10px;
+        border-radius: 9px;
+      }
+      .hud-title {
+        font-size: 15px;
+      }
+      .hud-badge {
+        display: none;
+      }
+      .stat-pill {
+        padding: 2px 7px;
+        font-size: 11px;
+      }
+      .stat-pill .stat-val {
+        font-size: 13px;
+      }
+      .icon-btn {
+        min-height: 30px;
+        padding: 4px 8px;
+        font-size: 11px;
+      }
+      .studio-grid {
+        grid-template-columns: minmax(0, 1.38fr) minmax(240px, 0.88fr);
+        gap: 8px;
+      }
+      .notebook-panel {
+        background: repeating-linear-gradient(180deg, var(--paper-cream) 0px, var(--paper-cream) 29px, var(--paper-line) 29px, var(--paper-line) 30px);
+      }
+      .notebook-header {
+        padding: 5px 12px;
+      }
+      .draft-title {
+        font-size: 15px;
+      }
+      .draft-sub {
+        font-size: 10px;
+      }
+      .draft-cue {
+        display: none;
+      }
+      .notebook-body {
+        padding: 6px 10px;
+        gap: 6px;
+      }
+      .para-card {
+        padding: 6px 8px;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 4px;
+      }
+      .para-text {
+        font-size: 12.5px;
+        line-height: 1.32;
+      }
+      .margin-note {
+        font-size: 11px;
+        padding: 4px 7px;
+      }
+      .revision-drawer {
+        padding: 6px 10px;
+        gap: 5px;
+        max-height: 52%;
+        overflow-y: auto;
+      }
+      .revision-title {
+        font-size: 10.5px;
+      }
+      .revision-feedback {
+        font-size: 11px;
+      }
+      .choices-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+      }
+      .choice-btn {
+        font-size: 11px;
+        line-height: 1.24;
+        padding: 5px 7px;
+        min-height: 44px;
+      }
+      .side-column {
+        gap: 6px;
+      }
+      .radar-panel {
+        padding: 6px 8px;
+        overflow: hidden;
+      }
+      .panel-title {
+        font-size: 10px;
+      }
+      .target-pill {
+        font-size: 9.5px;
+        padding: 1px 6px;
+      }
+      .radar-canvas-wrap {
+        min-height: 0;
+        flex: 1;
+      }
+      .arc-section {
+        display: none;
+      }
+      .props-tray {
+        gap: 6px;
+      }
+      .prop-card {
+        min-height: 70px;
+        padding: 4px 4px;
+        gap: 2px;
+      }
+      .prop-sprite, .printer-sprite {
+        width: 34px;
+        height: 34px;
+      }
+      .prop-label {
+        font-size: 10px;
+      }
+      .prop-sub {
+        font-size: 9px;
+      }
+      .editorial-modal {
+        padding: 14px 18px;
+      }
+      .modal-props-row {
+        margin-bottom: 10px;
+      }
+      .modal-props-row img {
+        width: 44px;
+        height: 44px;
+      }
+      .modal-lead {
+        font-size: 13.5px;
+        margin-bottom: 10px;
+      }
+    }
+
+    @media (max-width: 720px) and (min-height: 501px) {
+      .studio-shell {
+        overflow-y: auto;
+        height: 100dvh;
+      }
+      .studio-grid {
+        grid-template-columns: 1fr;
+        overflow-y: auto;
+      }
+      .notebook-panel {
+        min-height: 360px;
+      }
+      .notebook-header, .notebook-body, .revision-drawer {
+        padding-left: 16px;
+      }
+      .notebook-panel {
+        background: repeating-linear-gradient(180deg, var(--paper-cream) 0px, var(--paper-cream) 29px, var(--paper-line) 29px, var(--paper-line) 30px);
+      }
+      .radar-canvas-wrap {
+        min-height: 170px;
+      }
+      .summary-stats-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="desk-canvas"></canvas>
+
+  <div class="studio-shell modal-hidden" id="studio-shell">
+    <!-- Top HUD -->
+    <header class="studio-hud">
+      <div class="hud-brand">
+        <h1 class="hud-title">Essay Arc Studio</h1>
+        <span class="hud-badge">G11–G12 Narrative Nonfiction</span>
+      </div>
+      <div class="hud-stats">
+        <div class="stat-pill" id="timer-pill">
+          <span class="stat-label">Time</span>
+          <span class="stat-val" id="hud-timer">03:00</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Drafts</span>
+          <span class="stat-val" id="hud-drafts">0</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Score</span>
+          <span class="stat-val" id="hud-score">0</span>
+        </div>
+      </div>
+      <div class="hud-actions">
+        <button type="button" class="icon-btn" id="btn-mute" aria-label="Toggle Audio">SFX: ON</button>
+      </div>
+    </header>
+
+    <!-- Main Studio Workspace -->
+    <main class="studio-grid">
+      <!-- Left: Editorial Notebook -->
+      <section class="notebook-panel" aria-label="Active Essay Draft">
+        <div class="notebook-header">
+          <div class="draft-meta">
+            <h2 class="draft-title" id="draft-title">The 3 AM Soldering Iron</h2>
+            <div class="draft-sub" id="draft-sub">Draft #1 • Maya Chen • Robotics &amp; Failure</div>
+          </div>
+          <div class="draft-cue" id="draft-cue">Click a wavy-underlined paragraph to diagnose &amp; revise.</div>
+        </div>
+
+        <div class="notebook-body" id="notebook-paragraphs"></div>
+
+        <!-- Revision Choices Drawer -->
+        <div class="revision-drawer hidden" id="revision-drawer">
+          <div class="revision-header">
+            <span class="revision-title" id="revision-title">Revise Paragraph</span>
+            <span class="revision-feedback" id="revision-feedback">Choose the grounded, reflective revision</span>
+          </div>
+          <div class="choices-grid" id="choices-grid"></div>
+        </div>
+
+        <!-- Draft Complete Editorial Stamp -->
+        <div class="stamp-overlay" id="stamp-overlay">
+          <div class="stamp-badge">
+            <img src="assets/sprites/editorial_stamp.png" alt="Editorial Stamp">
+            <div>
+              <div class="stamp-text-main">ARC CRAFTED!</div>
+              <div class="stamp-text-sub" id="stamp-sub">Authenticity 90% • +12s Bonus</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Printer Jam Lock Overlay -->
+        <div class="jam-lock-overlay" id="jam-lock-overlay">
+          <div class="jam-lock-card">
+            <h3>PRINTER JAMMED!</h3>
+            <p>Incoming essay drafts are stuck in the desk printer. Clear the paper jam to keep coaching!</p>
+            <button type="button" class="jam-repair-btn" id="btn-clear-jam-modal">Clear Jam (3 clicks left)</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Coordinate Radar Plotter + Narrative Arc + Desk Props -->
+      <aside class="side-column">
+        <section class="radar-panel" aria-label="Authenticity and Reflection Radar">
+          <div class="panel-title-row">
+            <h3 class="panel-title">Authenticity &amp; Reflection Radar</h3>
+            <span class="target-pill" id="radar-target-pill">Target 75%+</span>
+          </div>
+          <div class="radar-canvas-wrap">
+            <canvas id="radar-canvas"></canvas>
+          </div>
+          <div class="arc-section">
+            <div class="panel-title-row">
+              <h4 class="panel-title">Glowing Narrative-Arc Curve</h4>
+              <span class="target-pill" id="arc-status-pill">Diagnosing</span>
+            </div>
+            <div class="arc-canvas-wrap">
+              <canvas id="arc-canvas"></canvas>
+            </div>
+          </div>
+        </section>
+
+        <!-- Desk Props: Coffee Mug, Desk Printer, Draft Stack -->
+        <section class="props-tray" aria-label="Studio Desk Props">
+          <button type="button" class="prop-card ready-steam" id="prop-coffee">
+            <div class="steam-wrap">
+              <span class="steam-wisp"></span>
+              <span class="steam-wisp"></span>
+              <span class="steam-wisp"></span>
+            </div>
+            <img class="prop-sprite" src="assets/sprites/coffee_mug.png" alt="Steaming Coffee Mug">
+            <div class="prop-label">Coffee Break</div>
+            <div class="prop-sub" id="coffee-sub">Slow Clock</div>
+          </button>
+
+          <button type="button" class="prop-card" id="prop-printer">
+            <div class="printer-sprite" id="printer-sprite"></div>
+            <div class="prop-label">Desk Printer</div>
+            <div class="prop-sub" id="printer-sub">Ready</div>
+          </button>
+
+          <div class="prop-card" id="prop-stack" role="status" aria-live="polite">
+            <img class="prop-sprite" src="assets/sprites/draft_stack.png" alt="Draft Stack">
+            <div class="prop-label">Filed Stack</div>
+            <div class="prop-sub" id="stack-sub">0 Refined</div>
+          </div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Title / Start Overlay -->
+  <div class="overlay-backdrop" id="title-overlay">
+    <div class="editorial-modal">
+      <div class="modal-kicker">Personal-Statement Coaching Workshop</div>
+      <h2 class="modal-title">Essay Arc Studio</h2>
+      <p class="modal-lead">
+        Diagnose cliché resume-recap paragraphs on the Authenticity &amp; Reflection Radar and swap in grounded turning-point scenes before the session timer runs out.
+      </p>
+      <div class="modal-props-row">
+        <img src="assets/sprites/draft_stack.png" alt="Manuscript stack">
+        <img src="assets/sprites/coffee_mug.png" alt="Steaming coffee mug">
+        <img src="assets/sprites/editorial_stamp.png" alt="Editorial stamp">
+      </div>
+      <button type="button" class="primary-cta" id="btn-start">Open Studio</button>
+    </div>
+  </div>
+
+  <!-- End-of-Session Mentor Summary Overlay -->
+  <div class="overlay-backdrop hidden" id="summary-overlay">
+    <div class="editorial-modal">
+      <div class="modal-kicker">Session Complete</div>
+      <h2 class="modal-title">Mentor Studio Summary</h2>
+      <div class="summary-stats-grid">
+        <div class="summary-stat">
+          <div class="summary-stat-val" id="sum-drafts">0</div>
+          <div class="summary-stat-lbl">Drafts Refined</div>
+        </div>
+        <div class="summary-stat">
+          <div class="summary-stat-val" id="sum-auth">0%</div>
+          <div class="summary-stat-lbl">Avg Authenticity</div>
+        </div>
+        <div class="summary-stat">
+          <div class="summary-stat-val" id="sum-score">0</div>
+          <div class="summary-stat-lbl">Session Score</div>
+        </div>
+      </div>
+      <div class="best-arc-note" id="sum-best-arc">Best Narrative Arc: —</div>
+      <button type="button" class="primary-cta" id="btn-play-again">Play Again</button>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

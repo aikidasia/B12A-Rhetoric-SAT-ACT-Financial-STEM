@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Socratic Seminar Circle</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app-root">
+    <canvas id="seminar-canvas" aria-label="Socratic Seminar Roundtable"></canvas>
+
+    <div id="ui-layer" class="ui-layer">
+      <!-- Top HUD Bar (shown during gameplay) -->
+      <header id="hud-bar" class="hud-bar hidden" aria-label="Seminar Status">
+        <div class="hud-topic">
+          <span id="hud-topic-badge" class="hud-pill">Seminar I</span>
+          <span id="hud-topic-title" class="hud-title">The Algorithmic Commons</span>
+        </div>
+
+        <div class="hud-gauge-wrap" role="progressbar" aria-label="Depth of Inquiry" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="hud-gauge-header">
+            <span class="hud-gauge-label">Depth of Inquiry</span>
+            <span id="hud-depth-stage" class="hud-gauge-stage">Surface</span>
+            <span id="hud-depth-value" class="hud-gauge-value">0 / 100</span>
+          </div>
+          <div class="hud-gauge-track">
+            <div id="hud-gauge-fill" class="hud-gauge-fill" style="width: 0%"></div>
+            <div class="hud-gauge-tick" style="left: 25%"></div>
+            <div class="hud-gauge-tick" style="left: 50%"></div>
+            <div class="hud-gauge-tick" style="left: 75%"></div>
+          </div>
+        </div>
+
+        <div class="hud-actions">
+          <button id="btn-transcript-peek" class="icon-btn" type="button" title="View Breakthrough Notes" aria-label="Breakthrough Notes">
+            <span class="btn-icon">Notes</span>
+            <span id="notes-count-badge" class="mini-badge">0</span>
+          </button>
+          <button id="btn-mute" class="icon-btn" type="button" title="Toggle Audio (M)" aria-label="Toggle Audio">
+            <span id="mute-label">Sound On</span>
+          </button>
+          <button id="btn-topics" class="icon-btn" type="button" title="Switch Seminar Topic" aria-label="Topics">
+            <span>Topics</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Live Feedback Toast -->
+      <div id="feedback-banner" class="feedback-banner hidden" role="status" aria-live="polite">
+        <span id="feedback-tag" class="feedback-tag"></span>
+        <span id="feedback-text" class="feedback-text"></span>
+      </div>
+
+      <!-- Active Peer Claim Focus Card -->
+      <section id="claim-stage" class="claim-stage hidden" aria-label="Current Seminar Claim">
+        <article id="claim-card" class="claim-card">
+          <div class="claim-header">
+            <div class="claim-speaker-wrap">
+              <span id="claim-speaker-dot" class="speaker-dot"></span>
+              <span id="claim-speaker-name" class="claim-speaker">Maya</span>
+              <span id="claim-speaker-role" class="claim-role">Close Reader</span>
+            </div>
+            <span id="claim-quality-tag" class="claim-tag tag-emerging">Emerging Claim</span>
+          </div>
+          <p id="claim-text" class="claim-text"></p>
+          <div id="claim-response-box" class="claim-response hidden">
+            <div class="response-meta">
+              <span id="response-move-pill" class="response-move-pill"></span>
+              <span id="response-speaker-label" class="response-speaker"></span>
+            </div>
+            <p id="response-text" class="response-text"></p>
+            <div class="response-footer">
+              <span id="response-insight-note" class="response-note"></span>
+              <button id="btn-next-turn" class="primary-btn compact-btn" type="button">Continue Dialogue</button>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- Bottom Socratic Questioning Deck -->
+      <section id="deck-dock" class="deck-dock hidden" aria-label="Socratic Questioning Deck">
+        <div class="deck-prompt-row">
+          <span id="deck-prompt-label" class="deck-prompt-label">Choose a Socratic follow-up move to deepen the circle:</span>
+          <span id="deck-hint-keys" class="deck-hint-keys">Click or press 1–4</span>
+        </div>
+        <div id="deck-grid" class="deck-grid"></div>
+      </section>
+
+      <!-- Title Overlay (transparent over live animated roundtable) -->
+      <div id="title-overlay" class="modal-backdrop">
+        <div class="title-card">
+          <div class="title-crest">G9–G12 Socratic Seminar Simulator</div>
+          <h1 class="game-title">Socratic Seminar Circle</h1>
+          <p class="title-subtitle">
+            Guide a live university-style roundtable from surface opinions to deep, evidence-backed synthesis.
+            Replace closed yes/no dead ends with probing Socratic moves and watch luminous idea links weave across the table.
+          </p>
+
+          <div class="topic-picker" id="topic-picker" role="radiogroup" aria-label="Select Seminar Topic"></div>
+
+          <div class="title-cta-row">
+            <button id="btn-start" class="primary-btn start-btn" type="button">Open Seminar</button>
+          </div>
+          <p id="title-control-hint" class="title-hint">Tap a move card to guide each speaker · Reach 100 Depth for a Milestone Conclusion</p>
+        </div>
+      </div>
+
+      <!-- Milestone Conclusion / End-of-Round Overlay -->
+      <div id="conclusion-overlay" class="modal-backdrop hidden">
+        <div class="conclusion-card">
+          <div class="conclusion-header">
+            <span class="title-crest">Milestone Conclusion Reached</span>
+            <h2 id="conclusion-title" class="conclusion-title">Collective Insight</h2>
+            <p id="conclusion-summary" class="conclusion-summary"></p>
+          </div>
+
+          <div class="conclusion-columns">
+            <div class="conclusion-panel">
+              <h3 class="panel-heading">Skill Badge Breakdown</h3>
+              <div id="badges-grid" class="badges-grid"></div>
+              <div id="conclusion-stats" class="conclusion-stats"></div>
+            </div>
+
+            <div class="conclusion-panel">
+              <div class="panel-heading-row">
+                <h3 class="panel-heading">Breakthrough Transcript</h3>
+                <div class="transcript-actions">
+                  <button id="btn-copy-transcript" class="secondary-btn tiny-btn" type="button">Copy</button>
+                  <button id="btn-download-transcript" class="secondary-btn tiny-btn" type="button">Save .txt</button>
+                </div>
+              </div>
+              <div id="transcript-list" class="transcript-list"></div>
+            </div>
+          </div>
+
+          <div class="conclusion-footer">
+            <span id="copy-toast" class="copy-toast" aria-live="polite"></span>
+            <div class="conclusion-cta-group">
+              <button id="btn-replay-round" class="secondary-btn" type="button">Replay Seminar</button>
+              <button id="btn-next-topic" class="primary-btn" type="button">Next Seminar Topic</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mid-Round Breakthrough Notes Drawer -->
+      <div id="notes-modal" class="modal-backdrop hidden">
+        <div class="notes-card">
+          <div class="panel-heading-row">
+            <h3 class="panel-heading">Seminar Breakthrough Notes</h3>
+            <button id="btn-close-notes" class="secondary-btn tiny-btn" type="button">Close</button>
+          </div>
+          <div id="notes-list" class="transcript-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

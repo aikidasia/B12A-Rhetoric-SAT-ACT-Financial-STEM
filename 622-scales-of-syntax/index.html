@@ -1,0 +1,1051 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Scales of Syntax</title>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --mahogany-dark: #1d120c;
+      --mahogany-mid: #2f1d13;
+      --brass-light: #f0d28b;
+      --brass-mid: #c99b49;
+      --brass-dark: #7d5921;
+      --parchment-bg: #f6edd8;
+      --parchment-edge: #decba3;
+      --ink-deep: #241911;
+      --ink-muted: #5a4634;
+      --wax-red: #9f1f24;
+      --wax-glow: #d9383a;
+      --emerald-ok: #1f5c3a;
+      --emerald-bg: #e1f2e7;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--mahogany-dark);
+      font-family: 'Spectral', Georgia, serif;
+      color: var(--ink-deep);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+    }
+
+    #game-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Diegetic Overlay Root */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+      z-index: 10;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Top HUD Bar */
+    #hud-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: linear-gradient(180deg, rgba(32, 20, 13, 0.92), rgba(22, 13, 8, 0.94));
+      border: 1.5px solid var(--brass-mid);
+      border-radius: 8px;
+      padding: 8px 14px;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(240, 210, 139, 0.25);
+      color: var(--parchment-bg);
+      pointer-events: auto;
+      flex-shrink: 0;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: nowrap;
+    }
+
+    .hud-pill {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+    }
+
+    .hud-label {
+      font-size: 11px;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--brass-light);
+      opacity: 0.9;
+    }
+
+    .hud-value {
+      font-size: 18px;
+      font-weight: 700;
+      color: #fff8e8;
+    }
+
+    .hud-meters {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex: 1;
+      justify-content: center;
+      max-width: 480px;
+    }
+
+    .meter-box {
+      flex: 1;
+      min-width: 120px;
+    }
+
+    .meter-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--brass-light);
+      margin-bottom: 3px;
+    }
+
+    .meter-track {
+      height: 10px;
+      background: rgba(0, 0, 0, 0.6);
+      border: 1px solid rgba(201, 155, 73, 0.55);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 100%;
+      transition: width 0.15s linear, background-color 0.2s ease;
+    }
+
+    #energy-fill {
+      background: linear-gradient(90deg, #b88428, #f4d37e);
+    }
+
+    #distortion-fill {
+      width: 0%;
+      background: linear-gradient(90deg, #b83a28, #e64245);
+    }
+
+    .integrity-seals {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .integrity-dot {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #e44b4d, #8d171c 75%);
+      border: 1.5px solid var(--brass-light);
+      box-shadow: 0 0 8px rgba(217, 56, 58, 0.55);
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+
+    .integrity-dot.lost {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(201, 155, 73, 0.3);
+      box-shadow: none;
+      opacity: 0.45;
+      transform: scale(0.82);
+    }
+
+    .icon-btn {
+      background: rgba(240, 210, 139, 0.12);
+      border: 1px solid var(--brass-mid);
+      color: var(--brass-light);
+      border-radius: 6px;
+      min-width: 40px;
+      min-height: 36px;
+      padding: 4px 10px;
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .icon-btn:hover, .icon-btn:focus-visible {
+      background: rgba(240, 210, 139, 0.26);
+      outline: none;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Main Workspace Grid */
+    #workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.02fr 1fr;
+      gap: 16px;
+      padding: 10px 0 8px;
+      min-height: 0;
+    }
+
+    /* Left Column: Scale Stage Window + Comparison Slips */
+    #scale-column {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 0;
+      position: relative;
+    }
+
+    .section-banner {
+      background: linear-gradient(180deg, rgba(246, 237, 216, 0.96), rgba(235, 220, 189, 0.95));
+      border: 1.5px solid var(--brass-mid);
+      border-radius: 8px;
+      padding: 10px 14px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42);
+      pointer-events: auto;
+    }
+
+    .section-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+
+    .section-tag {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--brass-dark);
+    }
+
+    .status-badge {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: rgba(125, 89, 33, 0.15);
+      color: var(--brass-dark);
+      border: 1px solid rgba(125, 89, 33, 0.35);
+    }
+
+    .status-badge.verified {
+      background: var(--emerald-bg);
+      color: var(--emerald-ok);
+      border-color: var(--emerald-ok);
+    }
+
+    .status-badge.sealed {
+      background: var(--wax-red);
+      color: #fff6e6;
+      border-color: var(--brass-light);
+    }
+
+    .prompt-sentence {
+      font-size: 16px;
+      line-height: 1.38;
+      color: var(--ink-deep);
+      margin: 0;
+    }
+
+    .blank-highlight {
+      display: inline-block;
+      padding: 0 7px;
+      margin: 0 2px;
+      border-bottom: 2px dashed var(--brass-dark);
+      background: rgba(201, 155, 73, 0.18);
+      border-radius: 3px;
+      font-weight: 700;
+      color: var(--wax-red);
+      transition: all 0.2s ease;
+    }
+
+    .blank-highlight.filled {
+      border-bottom: 2px solid var(--emerald-ok);
+      background: var(--emerald-bg);
+      color: var(--emerald-ok);
+    }
+
+    .blank-highlight.error {
+      border-bottom: 2px solid var(--wax-red);
+      background: rgba(159, 31, 36, 0.14);
+      color: var(--wax-red);
+    }
+
+    /* Scale Pan Drop Target (sits cleanly over right pan area in left column) */
+    #scale-stage-spacer {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      padding: 6px 8px;
+      min-height: 90px;
+    }
+
+    .pan-callout {
+      background: rgba(28, 17, 11, 0.86);
+      border: 1px solid var(--brass-mid);
+      color: var(--parchment-bg);
+      border-radius: 6px;
+      padding: 5px 9px;
+      font-size: 12px;
+      line-height: 1.25;
+      max-width: 47%;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+      pointer-events: auto;
+    }
+
+    .pan-callout .pan-cap {
+      display: block;
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--brass-light);
+    }
+
+    #right-pan-drop {
+      border: 1.5px dashed var(--brass-light);
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    #right-pan-drop.drag-over {
+      background: rgba(201, 155, 73, 0.38);
+      border-color: #fff2c6;
+      transform: scale(1.04);
+    }
+
+    #right-pan-drop.balanced {
+      border-style: solid;
+      border-color: #62c48c;
+      background: rgba(24, 62, 41, 0.9);
+    }
+
+    /* Parchment Choice Slips */
+    .slip-tray {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      pointer-events: auto;
+    }
+
+    .tray-hint {
+      font-size: 12px;
+      color: var(--brass-light);
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+      letter-spacing: 0.03em;
+    }
+
+    .slip-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .choice-slip {
+      position: relative;
+      background: linear-gradient(180deg, #faf3e1, #ebdcb9);
+      border: 1.5px solid var(--brass-mid);
+      border-radius: 6px;
+      padding: 8px 10px;
+      min-height: 46px;
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.25;
+      color: var(--ink-deep);
+      text-align: center;
+      cursor: grab;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+      transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease, opacity 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      white-space: normal;
+      overflow-wrap: break-word;
+    }
+
+    .choice-slip:hover:not(:disabled) {
+      transform: translateY(-2px);
+      border-color: var(--wax-red);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
+    }
+
+    .choice-slip:active:not(:disabled) {
+      cursor: grabbing;
+      transform: scale(0.97);
+    }
+
+    .choice-slip.selected-ok {
+      background: var(--emerald-bg);
+      border-color: var(--emerald-ok);
+      color: var(--emerald-ok);
+    }
+
+    .choice-slip.selected-err {
+      background: #fae3e3;
+      border-color: var(--wax-red);
+      color: var(--wax-red);
+    }
+
+    .choice-slip:disabled {
+      opacity: 0.62;
+      cursor: default;
+    }
+
+    .choice-slip.distorted {
+      animation: inkJitter 0.28s ease-in-out infinite alternate;
+      border-color: #d9383a;
+    }
+
+    @keyframes inkJitter {
+      from { transform: translateX(-1px) skewX(-1deg); }
+      to { transform: translateX(1px) skewX(1deg); }
+    }
+
+    /* Right Column: Legal Parchment Treaty Folio */
+    #folio-column {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    #treaty-folio {
+      flex: 1;
+      position: relative;
+      background: linear-gradient(160deg, #faf3e2 0%, #f1e3c4 60%, #e7d5ad 100%);
+      border: 2px solid var(--brass-mid);
+      border-radius: 10px;
+      padding: 14px 18px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), inset 0 0 28px rgba(139, 98, 43, 0.18);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: auto;
+      overflow-y: auto;
+    }
+
+    .folio-header {
+      border-bottom: 1.5px double rgba(125, 89, 33, 0.5);
+      padding-bottom: 8px;
+    }
+
+    .folio-title {
+      font-size: 20px;
+      font-weight: 700;
+      margin: 0;
+      color: var(--ink-deep);
+    }
+
+    .folio-subtitle {
+      font-size: 13px;
+      color: var(--ink-muted);
+      margin: 2px 0 0;
+    }
+
+    .folio-preamble {
+      font-size: 13.5px;
+      font-style: italic;
+      color: var(--ink-muted);
+      line-height: 1.4;
+      margin: 0;
+      padding: 6px 10px;
+      border-left: 2.5px solid var(--brass-mid);
+      background: rgba(201, 155, 73, 0.09);
+      border-radius: 0 4px 4px 0;
+    }
+
+    .ratification-ledger {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      padding: 6px 10px;
+      background: rgba(125, 89, 33, 0.08);
+      border: 1px solid rgba(125, 89, 33, 0.24);
+      border-radius: 6px;
+    }
+
+    .ledger-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 700;
+    }
+
+    .ledger-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 1.5px solid var(--brass-dark);
+      background: transparent;
+    }
+
+    .ledger-dot.done {
+      background: var(--wax-red);
+      border-color: var(--wax-red);
+      box-shadow: 0 0 6px rgba(217, 56, 58, 0.6);
+    }
+
+    .clause-box {
+      background: rgba(255, 252, 244, 0.72);
+      border: 1px solid rgba(125, 89, 33, 0.42);
+      border-radius: 8px;
+      padding: 12px 14px;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .clause-box.drag-over {
+      border: 2px dashed var(--wax-red);
+      background: rgba(240, 210, 139, 0.25);
+    }
+
+    .clause-text {
+      font-size: 18px;
+      line-height: 1.48;
+      margin: 6px 0 0;
+      color: var(--ink-deep);
+    }
+
+    /* Seal Action Buttons */
+    .seal-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .seal-btn {
+      background: linear-gradient(180deg, #be2a2f, #8c171b);
+      color: #fff6e6;
+      border: 1.5px solid var(--brass-light);
+      border-radius: 7px;
+      padding: 8px 16px;
+      min-height: 44px;
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(159, 31, 36, 0.5), 0 0 12px rgba(217, 56, 58, 0.35);
+      transition: transform 0.14s ease, box-shadow 0.14s ease, opacity 0.2s ease;
+    }
+
+    .seal-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 18px rgba(159, 31, 36, 0.65), 0 0 18px rgba(240, 210, 139, 0.45);
+    }
+
+    .seal-btn:disabled {
+      background: linear-gradient(180deg, #756556, #574a3e);
+      border-color: rgba(201, 155, 73, 0.35);
+      color: rgba(255, 246, 230, 0.65);
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    .seal-btn.pulse {
+      animation: waxPulse 1.25s ease-in-out infinite;
+    }
+
+    @keyframes waxPulse {
+      0%, 100% { box-shadow: 0 4px 14px rgba(159, 31, 36, 0.55), 0 0 10px rgba(217, 56, 58, 0.35); }
+      50% { box-shadow: 0 4px 20px rgba(217, 56, 58, 0.85), 0 0 22px rgba(240, 210, 139, 0.65); }
+    }
+
+    .wax-stamp-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--wax-red);
+      letter-spacing: 0.04em;
+    }
+
+    .wax-stamp-badge img {
+      width: 34px;
+      height: 34px;
+      object-fit: contain;
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
+    }
+
+    /* Bottom Feedback Ribbon */
+    #feedback-bar {
+      background: linear-gradient(180deg, rgba(31, 19, 12, 0.93), rgba(21, 12, 7, 0.96));
+      border: 1.5px solid var(--brass-mid);
+      border-radius: 8px;
+      padding: 8px 16px;
+      color: #f7ebd2;
+      font-size: 14px;
+      line-height: 1.3;
+      text-align: center;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+      flex-shrink: 0;
+      min-height: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.2s ease;
+    }
+
+    #feedback-bar.ok {
+      border-color: #62c48c;
+      color: #dcf7e6;
+    }
+
+    #feedback-bar.err {
+      border-color: #e8585a;
+      color: #ffe2e2;
+    }
+
+    /* Fullscreen Modals (Title & End Screen) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at center, rgba(24, 14, 9, 0.42), rgba(14, 8, 5, 0.78));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 30;
+      pointer-events: auto;
+    }
+
+    #title-modal {
+      justify-content: flex-end;
+      padding-right: clamp(24px, 6vw, 72px);
+    }
+
+    @media (max-width: 900px), (max-height: 460px) {
+      #title-modal {
+        justify-content: center;
+        padding-right: 18px;
+      }
+      .folio-preamble, .ratification-ledger {
+        display: none;
+      }
+    }
+
+    .diplomatic-card {
+      max-width: 560px;
+      width: 100%;
+      background: linear-gradient(165deg, #fbf4e4 0%, #efdfc0 60%, #e4cfa4 100%);
+      border: 2.5px solid var(--brass-mid);
+      border-radius: 12px;
+      padding: 26px 30px;
+      text-align: center;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.7), inset 0 0 32px rgba(125, 89, 33, 0.22);
+      position: relative;
+    }
+
+    .diplomatic-card .crest {
+      width: 78px;
+      height: 78px;
+      margin: 0 auto 10px;
+      display: block;
+      filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.35));
+    }
+
+    .diplomatic-card h1 {
+      font-size: clamp(30px, 4.5vw, 44px);
+      line-height: 1.08;
+      margin: 0 0 6px;
+      color: var(--ink-deep);
+      letter-spacing: 0.02em;
+    }
+
+    .diplomatic-card .subtitle {
+      font-size: 16px;
+      color: var(--ink-muted);
+      margin: 0 0 16px;
+    }
+
+    .rule-pills {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 20px;
+      text-align: left;
+    }
+
+    .rule-pill {
+      background: rgba(255, 252, 244, 0.75);
+      border: 1px solid rgba(125, 89, 33, 0.4);
+      border-radius: 7px;
+      padding: 8px 10px;
+      font-size: 13px;
+      line-height: 1.3;
+      color: var(--ink-deep);
+    }
+
+    .rule-pill strong {
+      display: block;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--wax-red);
+      margin-bottom: 2px;
+    }
+
+    .primary-cta {
+      background: linear-gradient(180deg, #b8272c, #821418);
+      color: #fff8e9;
+      border: 2px solid var(--brass-light);
+      border-radius: 8px;
+      padding: 12px 32px;
+      min-height: 48px;
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(130, 20, 24, 0.55);
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .primary-cta:hover, .primary-cta:focus-visible {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(159, 31, 36, 0.7);
+      outline: none;
+    }
+
+    .primary-cta:active {
+      transform: scale(0.97);
+    }
+
+    .summary-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 14px 0 20px;
+    }
+
+    .stat-box {
+      background: rgba(255, 252, 244, 0.78);
+      border: 1px solid rgba(125, 89, 33, 0.4);
+      border-radius: 7px;
+      padding: 10px 8px;
+    }
+
+    .stat-box .s-num {
+      display: block;
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--wax-red);
+    }
+
+    .stat-box .s-lbl {
+      font-size: 12px;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    /* Compact Landscape Phone & Editor Pane Adaptation */
+    @media (max-height: 460px), (max-width: 880px) {
+      #ui-root {
+        padding: 6px 10px;
+      }
+      #hud-bar {
+        padding: 5px 10px;
+        gap: 8px;
+      }
+      .hud-value {
+        font-size: 15px;
+      }
+      .hud-label, .meter-header {
+        font-size: 10px;
+      }
+      #workspace {
+        gap: 10px;
+        padding: 6px 0 5px;
+      }
+      .section-banner {
+        padding: 7px 10px;
+      }
+      .prompt-sentence {
+        font-size: 14px;
+      }
+      #treaty-folio {
+        padding: 9px 12px;
+        gap: 6px;
+      }
+      .folio-title {
+        font-size: 16px;
+      }
+      .folio-subtitle {
+        display: none;
+      }
+      .clause-box {
+        padding: 8px 10px;
+      }
+      .clause-text {
+        font-size: 14.5px;
+        line-height: 1.35;
+      }
+      .choice-slip {
+        font-size: 13px;
+        padding: 6px 7px;
+        min-height: 44px;
+      }
+      .seal-btn {
+        font-size: 13px;
+        padding: 6px 12px;
+        min-height: 40px;
+      }
+      #feedback-bar {
+        padding: 5px 10px;
+        font-size: 12.5px;
+        min-height: 30px;
+      }
+      .diplomatic-card {
+        padding: 16px 20px;
+      }
+      .diplomatic-card .crest {
+        width: 54px;
+        height: 54px;
+        margin-bottom: 6px;
+      }
+      .rule-pills {
+        margin-bottom: 12px;
+      }
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-root">
+    <!-- Persistent HUD -->
+    <header id="hud-bar" class="hidden" aria-label="Diplomatic Proofreading HUD">
+      <div class="hud-group">
+        <div class="hud-pill">
+          <span class="hud-label">Treaty</span>
+          <span id="hud-article" class="hud-value">I / V</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">Score</span>
+          <span id="hud-score" class="hud-value">0</span>
+        </div>
+      </div>
+
+      <div class="hud-meters">
+        <div class="meter-box">
+          <div class="meter-header">
+            <span>Ink Energy</span>
+            <span id="energy-text">100</span>
+          </div>
+          <div class="meter-track"><div id="energy-fill" class="meter-fill"></div></div>
+        </div>
+        <div class="meter-box">
+          <div class="meter-header">
+            <span>Distortion</span>
+            <span id="distortion-text">0%</span>
+          </div>
+          <div class="meter-track"><div id="distortion-fill" class="meter-fill"></div></div>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <div class="hud-pill">
+          <span class="hud-label">Integrity</span>
+          <div id="integrity-seals" class="integrity-seals" aria-label="Treaty Integrity">
+            <span class="integrity-dot"></span>
+            <span class="integrity-dot"></span>
+            <span class="integrity-dot"></span>
+          </div>
+        </div>
+        <button id="mute-btn" class="icon-btn" type="button" aria-label="Toggle Audio">SFX ON</button>
+      </div>
+    </header>
+
+    <!-- Main Split Gameplay Workspace -->
+    <main id="workspace" class="hidden">
+      <!-- Left: Parity Balance Scale Window -->
+      <section id="scale-column" aria-label="Parity Balance Scale">
+        <div class="section-banner">
+          <div class="section-top">
+            <span class="section-tag">Section I · Parity Balance Scale</span>
+            <span id="scale-status" class="status-badge">Unbalanced</span>
+          </div>
+          <p id="comparison-sentence" class="prompt-sentence"></p>
+          <div class="seal-row">
+            <span id="scale-seal-badge" class="wax-stamp-badge hidden">
+              <img src="assets/sprites/wax_seal.png" alt="Sealed"> Sealed &amp; Protected
+            </span>
+            <button id="seal-scale-btn" class="seal-btn hidden" type="button">Stamp Wax Seal (20 ⚡)</button>
+          </div>
+        </div>
+
+        <div id="scale-stage-spacer">
+          <div class="pan-callout" id="left-pan-label">
+            <span class="pan-cap">Left Pan · Fixed</span>
+            <strong id="left-pan-text">—</strong>
+          </div>
+          <div class="pan-callout" id="right-pan-drop" tabindex="0" role="button" aria-label="Right scale pan drop zone">
+            <span class="pan-cap">Right Pan · Drop / Select</span>
+            <strong id="right-pan-text">Awaiting match…</strong>
+          </div>
+        </div>
+
+        <div class="slip-tray">
+          <div id="scale-tray-hint" class="tray-hint">Drag or click a comparison slip to weigh on the right pan:</div>
+          <div id="comparison-slips" class="slip-grid"></div>
+        </div>
+      </section>
+
+      <!-- Right: Legal Parchment Treaty Folio -->
+      <section id="folio-column" aria-label="Treaty Draft Folio">
+        <div id="treaty-folio">
+          <div class="folio-header">
+            <h2 id="folio-article-title" class="folio-title">Article I</h2>
+            <p id="folio-article-subtitle" class="folio-subtitle">The Grand Accord of Concordance</p>
+          </div>
+
+          <p class="folio-preamble">
+            “Be it enacted by the High Chancellery that every comparative clause shall uphold exact categorical parity, and every formal mandate shall preserve the subjunctive mood under crimson wax.”
+          </p>
+
+          <div class="ratification-ledger" aria-label="Article Ratification Progress">
+            <span>Ratification Seals:</span>
+            <span class="ledger-item"><span id="ledger-scale-dot" class="ledger-dot"></span> Parity Scale</span>
+            <span class="ledger-item"><span id="ledger-clause-dot" class="ledger-dot"></span> Formal Clause</span>
+          </div>
+
+          <div id="clause-drop-zone" class="clause-box">
+            <div class="section-top">
+              <span id="clause-type-tag" class="section-tag">Section II · Mandative Subjunctive</span>
+              <span id="clause-status" class="status-badge">Draft</span>
+            </div>
+            <p id="clause-sentence" class="clause-text"></p>
+            <div class="seal-row">
+              <span id="clause-seal-badge" class="wax-stamp-badge hidden">
+                <img src="assets/sprites/wax_seal.png" alt="Sealed"> Sealed &amp; Protected
+              </span>
+              <button id="seal-clause-btn" class="seal-btn hidden" type="button">Stamp Wax Seal (20 ⚡)</button>
+            </div>
+          </div>
+
+          <div class="slip-tray">
+            <div id="clause-tray-hint" class="tray-hint" style="color: var(--ink-muted); text-shadow: none;">
+              Drag or click the formal clause into the treaty slot:
+            </div>
+            <div id="clause-slips" class="slip-grid"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Editorial Feedback Ribbon -->
+    <footer id="feedback-bar" class="hidden" role="status" aria-live="polite">
+      Weigh both halves of the comparison and verify the formal clause, then stamp crimson wax seals before distortion strikes.
+    </footer>
+  </div>
+
+  <!-- Title Modal -->
+  <div id="title-modal" class="modal-backdrop">
+    <div class="diplomatic-card">
+      <img class="crest" src="assets/sprites/wax_seal.png" alt="Diplomatic Wax Seal">
+      <h1>Scales of Syntax</h1>
+      <p class="subtitle">Diplomatic Treaty Proofreading · Grades 10–12 Advanced Grammar</p>
+      <div class="rule-pills">
+        <div class="rule-pill">
+          <strong>1. Weigh Parity</strong>
+          Balance matching grammatical categories on the brass fulcrum scale.
+        </div>
+        <div class="rule-pill">
+          <strong>2. Lock Mood</strong>
+          Select formal Mandative Subjunctive &amp; Counterfactual clauses.
+        </div>
+        <div class="rule-pill">
+          <strong>3. Wax Seal</strong>
+          Spend Ink Energy to stamp red wax seals before distortion scrambles drafts.
+        </div>
+      </div>
+      <button id="start-btn" class="primary-cta" type="button">Begin Proofreading</button>
+    </div>
+  </div>
+
+  <!-- Victory / Defeat Modal -->
+  <div id="end-modal" class="modal-backdrop hidden">
+    <div class="diplomatic-card">
+      <img class="crest" src="assets/sprites/wax_seal.png" alt="Treaty Seal">
+      <h1 id="end-title">Treaty Ratified</h1>
+      <p id="end-subtitle" class="subtitle">All diplomatic articles have been verified and permanently sealed.</p>
+      <div class="summary-stats">
+        <div class="stat-box">
+          <span id="stat-score" class="s-num">0</span>
+          <span class="s-lbl">Score</span>
+        </div>
+        <div class="stat-box">
+          <span id="stat-articles" class="s-num">5 / 5</span>
+          <span class="s-lbl">Articles Sealed</span>
+        </div>
+        <div class="stat-box">
+          <span id="stat-accuracy" class="s-num">100%</span>
+          <span class="s-lbl">Precision</span>
+        </div>
+      </div>
+      <button id="restart-btn" class="primary-cta" type="button">Draft New Accord</button>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
