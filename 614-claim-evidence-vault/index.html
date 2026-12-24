@@ -1,0 +1,1217 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Claim &amp; Evidence Vault</title>
+  <style>
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-slate: #0c131d;
+      --panel-bg: rgba(16, 25, 38, 0.92);
+      --panel-border: rgba(56, 189, 248, 0.28);
+      --paper: #f6f1e6;
+      --paper-edge: #d8ceba;
+      --ink: #18202c;
+      --ink-muted: #4b5563;
+      --cyan: #22d3ee;
+      --cyan-deep: #0e7490;
+      --amber: #f59e0b;
+      --amber-deep: #b45309;
+      --emerald: #10b981;
+      --crimson: #ef4444;
+      --text-light: #e6edf7;
+      --text-dim: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-slate);
+      color: var(--text-light);
+      font-family: 'SpaceMono', monospace;
+      user-select: none;
+    }
+
+    #fx-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: block;
+      touch-action: none;
+      z-index: 0;
+    }
+
+    #app {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+      transition: filter 0.35s ease;
+    }
+
+    #app.low-time-fade {
+      animation: contrastFade 1s ease-in-out infinite;
+    }
+
+    @keyframes contrastFade {
+      0%, 100% { filter: contrast(0.95) saturate(0.85); }
+      50% { filter: contrast(0.8) saturate(0.62); }
+    }
+
+    /* ---------- TITLE OVERLAY ---------- */
+    .screen-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 42%, rgba(12, 19, 29, 0.55), rgba(8, 13, 21, 0.88));
+    }
+
+    .screen-overlay.hidden {
+      display: none;
+    }
+
+    .title-panel {
+      width: min(720px, 100%);
+      background: rgba(14, 23, 35, 0.94);
+      border: 1.5px solid rgba(34, 211, 238, 0.45);
+      border-radius: 14px;
+      padding: 28px 32px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      text-align: center;
+    }
+
+    .vault-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(34, 211, 238, 0.45);
+      background: rgba(34, 211, 238, 0.1);
+      color: var(--cyan);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      margin-bottom: 12px;
+    }
+
+    .title-heading {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: clamp(30px, 5vw, 48px);
+      line-height: 1.05;
+      letter-spacing: 0.03em;
+      color: #f8fafc;
+      text-shadow: 0 3px 16px rgba(34, 211, 238, 0.25);
+      margin-bottom: 8px;
+    }
+
+    .title-sub {
+      font-size: 14px;
+      color: #cbd5e1;
+      line-height: 1.5;
+      max-width: 560px;
+      margin: 0 auto 18px;
+    }
+
+    .protocol-steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 20px;
+      text-align: left;
+    }
+
+    .protocol-step {
+      background: rgba(246, 241, 230, 0.06);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .protocol-step .step-num {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 12px;
+      color: var(--cyan);
+      letter-spacing: 0.08em;
+      margin-bottom: 3px;
+    }
+
+    .protocol-step .step-desc {
+      font-size: 12px;
+      color: #e2e8f0;
+      line-height: 1.38;
+    }
+
+    .title-records {
+      font-size: 12px;
+      color: var(--amber);
+      margin-bottom: 16px;
+      min-height: 18px;
+    }
+
+    .primary-cta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-height: 48px;
+      padding: 12px 32px;
+      border-radius: 10px;
+      border: 1.5px solid #67e8f9;
+      background: linear-gradient(180deg, #0891b2 0%, #0e7490 100%);
+      color: #ffffff;
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(8, 145, 178, 0.45);
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+
+    .primary-cta:hover {
+      filter: brightness(1.1);
+      transform: translateY(-1px);
+    }
+
+    .primary-cta:active {
+      transform: translateY(1px);
+    }
+
+    .control-hint {
+      margin-top: 12px;
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+
+    /* ---------- TOP HUD ---------- */
+    .hud-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      margin-bottom: 10px;
+      flex-shrink: 0;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .hud-brand {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 16px;
+      letter-spacing: 0.06em;
+      color: var(--cyan);
+      white-space: nowrap;
+    }
+
+    .hud-stat {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .hud-stat .lbl {
+      color: var(--text-dim);
+      font-size: 11px;
+      letter-spacing: 0.06em;
+    }
+
+    .hud-stat .val {
+      color: #f8fafc;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .seals-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .seal-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      background: var(--emerald);
+      border: 1px solid #6ee7b7;
+      box-shadow: 0 0 8px rgba(16, 185, 129, 0.55);
+      transition: all 0.2s ease;
+    }
+
+    .seal-dot.lost {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: rgba(239, 68, 68, 0.5);
+      box-shadow: none;
+    }
+
+    .timer-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(34, 211, 238, 0.4);
+      background: rgba(15, 23, 42, 0.8);
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--cyan);
+      min-width: 78px;
+      justify-content: center;
+    }
+
+    .timer-pill.low {
+      border-color: var(--crimson);
+      background: rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
+      animation: timerPulse 0.7s ease-in-out infinite;
+    }
+
+    @keyframes timerPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+
+    .icon-btn {
+      min-width: 40px;
+      min-height: 36px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(30, 41, 59, 0.85);
+      color: #e2e8f0;
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    /* ---------- DESK WORKSPACE ---------- */
+    .desk-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(340px, 42%) 1fr;
+      gap: 12px;
+      overflow: hidden;
+    }
+
+    .desk-grid.hidden {
+      display: none;
+    }
+
+    .left-col, .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .terminal-card {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    }
+
+    .claim-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .mode-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+    }
+
+    .mode-badge.support {
+      background: rgba(16, 185, 129, 0.2);
+      border: 1px solid rgba(16, 185, 129, 0.65);
+      color: #6ee7b7;
+    }
+
+    .mode-badge.weaken {
+      background: rgba(245, 158, 11, 0.2);
+      border: 1px solid rgba(245, 158, 11, 0.7);
+      color: #fcd34d;
+    }
+
+    .cat-tag {
+      font-size: 11px;
+      color: var(--cyan);
+      letter-spacing: 0.08em;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(34, 211, 238, 0.1);
+      border: 1px solid rgba(34, 211, 238, 0.3);
+    }
+
+    .researcher-line {
+      font-size: 11px;
+      color: var(--text-dim);
+      margin-bottom: 5px;
+    }
+
+    .hypothesis-text {
+      font-family: 'Spectral', serif;
+      font-size: 16px;
+      line-height: 1.42;
+      color: #f8fafc;
+      margin-bottom: 10px;
+    }
+
+    .pin-section-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--cyan);
+      margin-bottom: 6px;
+    }
+
+    .pin-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .var-chip {
+      min-height: 36px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(30, 41, 59, 0.85);
+      color: #e2e8f0;
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .var-chip.pulse-guide {
+      border-color: rgba(34, 211, 238, 0.65);
+      box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.25);
+    }
+
+    .var-chip:hover:not(:disabled) {
+      border-color: var(--cyan);
+      background: rgba(34, 211, 238, 0.14);
+    }
+
+    .var-chip.pinned {
+      border-color: var(--cyan);
+      background: rgba(34, 211, 238, 0.22);
+      color: #ffffff;
+      font-weight: 700;
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.35);
+    }
+
+    .var-chip.wrong-chip {
+      border-color: rgba(245, 158, 11, 0.65);
+      background: rgba(245, 158, 11, 0.14);
+      color: #fde68a;
+    }
+
+    .pin-feedback {
+      margin-top: 7px;
+      font-size: 11.5px;
+      line-height: 1.35;
+      color: #94a3b8;
+      min-height: 16px;
+    }
+
+    .pin-feedback.ok {
+      color: #6ee7b7;
+    }
+
+    .pin-feedback.warn {
+      color: #fcd34d;
+    }
+
+    /* ---------- SOURCE PANEL (TABLE OR EXCERPT) ---------- */
+    .source-panel {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .source-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--amber);
+      margin-bottom: 8px;
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    .data-table th {
+      text-align: left;
+      padding: 7px 8px;
+      background: rgba(30, 41, 59, 0.95);
+      color: #cbd5e1;
+      border-bottom: 1.5px solid rgba(56, 189, 248, 0.4);
+      font-size: 11px;
+      letter-spacing: 0.04em;
+    }
+
+    .data-table td {
+      padding: 7px 8px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+      color: #f1f5f9;
+    }
+
+    .data-table th.col-hl,
+    .data-table td.col-hl {
+      background: rgba(34, 211, 238, 0.14);
+      color: #ecfeff;
+      font-weight: 700;
+    }
+
+    .excerpt-box {
+      background: rgba(246, 241, 230, 0.06);
+      border-left: 3px solid var(--amber);
+      padding: 10px 12px;
+      border-radius: 0 8px 8px 0;
+      font-family: 'Spectral', serif;
+      font-size: 15.5px;
+      line-height: 1.5;
+      color: #f1f5f9;
+    }
+
+    /* ---------- RIGHT COLUMN: 4 EVIDENCE CARDS ---------- */
+    .evidence-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 12px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      flex-shrink: 0;
+    }
+
+    .evidence-header .title {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 14px;
+      letter-spacing: 0.06em;
+      color: #f8fafc;
+    }
+
+    .evidence-header .scan-pill {
+      font-size: 11px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.15);
+      color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+    }
+
+    .evidence-header .scan-pill.active {
+      background: rgba(34, 211, 238, 0.16);
+      color: var(--cyan);
+      border-color: rgba(34, 211, 238, 0.55);
+    }
+
+    .cards-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      grid-template-rows: repeat(2, 1fr);
+      gap: 10px;
+      overflow-y: auto;
+    }
+
+    .evidence-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: var(--paper);
+      color: var(--ink);
+      border: 1.5px solid var(--paper-edge);
+      border-radius: 10px;
+      padding: 11px 13px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+      transition: transform 0.16s ease, box-shadow 0.16s ease, opacity 0.25s ease;
+    }
+
+    .evidence-card:hover:not(.shredded) {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .evidence-card.shredded {
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px dashed rgba(148, 163, 184, 0.3);
+      color: var(--text-dim);
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      box-shadow: none;
+    }
+
+    .shredded-stamp {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 14px;
+      letter-spacing: 0.1em;
+      color: #94a3b8;
+      border: 1.5px solid rgba(148, 163, 184, 0.4);
+      padding: 5px 12px;
+      border-radius: 6px;
+      margin-bottom: 5px;
+    }
+
+    .shredded-sub {
+      font-size: 11px;
+      color: #64748b;
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 7px;
+      border-bottom: 1px solid rgba(24, 32, 44, 0.12);
+      padding-bottom: 5px;
+    }
+
+    .card-letter {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: #18202c;
+      color: #f8fafc;
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .card-source-tag {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: #475569;
+      text-align: right;
+    }
+
+    .card-body {
+      font-family: 'Spectral', serif;
+      font-size: 15px;
+      line-height: 1.42;
+      color: var(--ink);
+      flex: 1;
+      margin-bottom: 9px;
+      overflow-wrap: break-word;
+    }
+
+    .hl-cyan {
+      background: rgba(34, 211, 238, 0.28);
+      border-bottom: 2px solid #0891b2;
+      border-radius: 3px;
+      padding: 0 2px;
+      color: #0c4a6e;
+    }
+
+    .hl-amber {
+      background: rgba(245, 158, 11, 0.24);
+      border-bottom: 2px solid #d97706;
+      border-radius: 3px;
+      padding: 0 2px;
+      color: #78350f;
+    }
+
+    .excerpt-box .hl-cyan {
+      background: rgba(34, 211, 238, 0.22);
+      color: #cffafe;
+      border-bottom-color: var(--cyan);
+    }
+
+    .excerpt-box .hl-amber {
+      background: rgba(245, 158, 11, 0.22);
+      color: #fef3c7;
+      border-bottom-color: var(--amber);
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .btn-shred, .btn-lock {
+      flex: 1;
+      min-height: 38px;
+      padding: 7px 10px;
+      border-radius: 7px;
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      transition: transform 0.1s ease, filter 0.1s ease;
+    }
+
+    .btn-shred {
+      background: #efe6d5;
+      color: #991b1b;
+      border: 1.5px solid #dc2626;
+    }
+
+    .btn-shred:hover {
+      background: #fee2e2;
+    }
+
+    .btn-lock {
+      background: #0f766e;
+      color: #ffffff;
+      border: 1.5px solid #14b8a6;
+      box-shadow: 0 3px 10px rgba(15, 118, 110, 0.3);
+    }
+
+    .btn-lock:hover {
+      filter: brightness(1.1);
+    }
+
+    .btn-shred:active, .btn-lock:active {
+      transform: translateY(1px);
+    }
+
+    /* ---------- VERIFIED / LOCKDOWN MODAL ---------- */
+    .result-modal {
+      width: min(560px, 100%);
+      background: rgba(14, 23, 35, 0.96);
+      border-radius: 14px;
+      padding: 24px 28px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+    }
+
+    .result-modal.verified {
+      border: 2px solid var(--emerald);
+    }
+
+    .result-modal.lockdown {
+      border: 2px solid var(--crimson);
+    }
+
+    .stamp-badge {
+      display: inline-block;
+      padding: 6px 20px;
+      border-radius: 8px;
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      margin-bottom: 12px;
+      transform: rotate(-3deg);
+      animation: stampSlam 0.24s cubic-bezier(0.2, 1.3, 0.4, 1) forwards;
+    }
+
+    @keyframes stampSlam {
+      0% { transform: scale(1.65) rotate(-8deg); opacity: 0; }
+      100% { transform: scale(1) rotate(-3deg); opacity: 1; }
+    }
+
+    .stamp-badge.verified {
+      color: #34d399;
+      border: 3px solid #10b981;
+      background: rgba(16, 185, 129, 0.14);
+      box-shadow: 0 0 24px rgba(16, 185, 129, 0.35);
+    }
+
+    .stamp-badge.lockdown {
+      color: #f87171;
+      border: 3px solid #ef4444;
+      background: rgba(239, 68, 68, 0.14);
+      box-shadow: 0 0 24px rgba(239, 68, 68, 0.35);
+    }
+
+    .modal-diagnostic {
+      font-family: 'Spectral', serif;
+      font-size: 16px;
+      line-height: 1.48;
+      color: #f1f5f9;
+      margin-bottom: 14px;
+    }
+
+    .score-breakdown {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+      font-size: 12px;
+      color: var(--cyan);
+    }
+
+    .score-pill {
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: rgba(34, 211, 238, 0.12);
+      border: 1px solid rgba(34, 211, 238, 0.3);
+    }
+
+    /* ---------- DEBRIEF / GAME OVER ---------- */
+    .debrief-panel {
+      width: min(680px, 100%);
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: rgba(14, 23, 35, 0.96);
+      border: 1.5px solid rgba(34, 211, 238, 0.45);
+      border-radius: 14px;
+      padding: 24px 28px;
+      text-align: center;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.7);
+    }
+
+    .debrief-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin: 16px 0;
+    }
+
+    .debrief-stat-box {
+      background: rgba(246, 241, 230, 0.06);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 10px;
+      padding: 10px 8px;
+    }
+
+    .debrief-stat-box .num {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 24px;
+      color: var(--cyan);
+      font-weight: 700;
+    }
+
+    .debrief-stat-box .cap {
+      font-size: 11px;
+      color: var(--text-dim);
+      margin-top: 2px;
+    }
+
+    .debrief-ledger {
+      text-align: left;
+      max-height: 180px;
+      overflow-y: auto;
+      margin-bottom: 18px;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 8px;
+      padding: 8px 10px;
+      background: rgba(9, 14, 22, 0.65);
+      font-size: 12px;
+    }
+
+    .ledger-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 0;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+    }
+
+    .ledger-row:last-child {
+      border-bottom: none;
+    }
+
+    /* ---------- RESPONSIVE REFLOW ---------- */
+    @media (max-width: 700px) {
+      .desk-grid {
+        grid-template-columns: 1fr;
+        overflow-y: auto;
+      }
+      .left-col, .right-col {
+        overflow: visible;
+      }
+      .cards-grid {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto;
+        overflow-y: visible;
+      }
+      .protocol-steps {
+        grid-template-columns: 1fr;
+      }
+      .debrief-stats {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-height: 520px) {
+      #app {
+        padding: 6px 10px;
+      }
+      .screen-overlay {
+        padding: 8px 14px;
+      }
+      .title-panel {
+        padding: 12px 18px;
+      }
+      .vault-badge {
+        padding: 3px 10px;
+        font-size: 10.5px;
+        margin-bottom: 6px;
+      }
+      .title-heading {
+        font-size: 26px;
+        margin-bottom: 4px;
+      }
+      .title-sub {
+        font-size: 11.5px;
+        line-height: 1.35;
+        margin-bottom: 10px;
+      }
+      .protocol-steps {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+      .protocol-step {
+        padding: 6px 8px;
+      }
+      .protocol-step .step-num {
+        font-size: 11px;
+      }
+      .protocol-step .step-desc {
+        font-size: 10.5px;
+        line-height: 1.25;
+      }
+      .title-records {
+        font-size: 11px;
+        margin-bottom: 8px;
+        min-height: 14px;
+      }
+      .primary-cta {
+        min-height: 40px;
+        padding: 8px 24px;
+        font-size: 15px;
+      }
+      .control-hint {
+        margin-top: 6px;
+        font-size: 10.5px;
+      }
+      .hud-bar {
+        padding: 4px 10px;
+        margin-bottom: 6px;
+      }
+      .hud-brand {
+        font-size: 13px;
+      }
+      .hud-stat {
+        font-size: 11.5px;
+      }
+      .hud-stat .val {
+        font-size: 12.5px;
+      }
+      .timer-pill {
+        padding: 2px 8px;
+        font-size: 12px;
+        min-width: 60px;
+      }
+      .icon-btn {
+        min-height: 30px;
+        padding: 4px 8px;
+        font-size: 11px;
+      }
+      .desk-grid {
+        grid-template-columns: minmax(260px, 39%) 1fr;
+        gap: 8px;
+      }
+      .left-col {
+        overflow-y: auto;
+        gap: 6px;
+      }
+      .terminal-card {
+        padding: 8px 10px;
+      }
+      .hypothesis-text {
+        font-size: 13px;
+        line-height: 1.3;
+        margin-bottom: 6px;
+      }
+      .var-chip {
+        min-height: 30px;
+        padding: 4px 8px;
+        font-size: 11px;
+      }
+      .pin-feedback {
+        font-size: 10.5px;
+        margin-top: 4px;
+      }
+      .evidence-header {
+        padding: 4px 10px;
+      }
+      .evidence-header .title {
+        font-size: 12px;
+      }
+      .evidence-header .scan-pill {
+        font-size: 10px;
+      }
+      .cards-grid {
+        grid-template-columns: repeat(2, 1fr);
+        grid-template-rows: repeat(2, 1fr);
+        gap: 6px;
+        overflow: hidden;
+      }
+      .evidence-card {
+        padding: 6px 8px;
+        min-height: 0;
+        overflow: hidden;
+      }
+      .card-top {
+        margin-bottom: 3px;
+        padding-bottom: 3px;
+      }
+      .card-letter {
+        width: 20px;
+        height: 20px;
+        font-size: 11px;
+      }
+      .card-source-tag {
+        font-size: 9.5px;
+      }
+      .card-body {
+        font-size: 11.5px;
+        line-height: 1.25;
+        margin-bottom: 5px;
+        overflow-y: auto;
+      }
+      .btn-shred, .btn-lock {
+        min-height: 28px;
+        padding: 4px 6px;
+        font-size: 11px;
+      }
+    }
+
+    @media (pointer: coarse) and (min-height: 521px) {
+      .var-chip, .btn-shred, .btn-lock, .icon-btn {
+        min-height: 44px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="fx-canvas"></canvas>
+
+  <div id="app">
+    <!-- TOP HUD -->
+    <header id="hud-bar" class="hud-bar" style="display:none;">
+      <div class="hud-group">
+        <span class="hud-brand">EVIDENCE VAULT</span>
+        <div class="hud-stat">
+          <span class="lbl">CASE</span>
+          <span id="hud-case" class="val">01/10</span>
+        </div>
+        <div class="hud-stat">
+          <span class="lbl">SCORE</span>
+          <span id="hud-score" class="val">0</span>
+        </div>
+        <div class="hud-stat">
+          <span class="lbl">STREAK</span>
+          <span id="hud-streak" class="val">0x</span>
+        </div>
+      </div>
+      <div class="hud-group">
+        <div class="hud-stat">
+          <span class="lbl">SEALS</span>
+          <div id="hud-seals" class="seals-row"></div>
+        </div>
+        <div id="hud-timer" class="timer-pill">60s</div>
+        <button id="btn-mute" class="icon-btn" type="button" aria-label="Toggle audio">AUDIO ON</button>
+      </div>
+    </header>
+
+    <!-- MAIN RESEARCH DESK -->
+    <main id="desk-grid" class="desk-grid hidden">
+      <section class="left-col">
+        <div class="terminal-card">
+          <div class="claim-header">
+            <span id="claim-mode-badge" class="mode-badge support">GOAL: SUPPORT CLAIM</span>
+            <span id="claim-cat-tag" class="cat-tag">QUANTITATIVE</span>
+          </div>
+          <div id="claim-researcher" class="researcher-line"></div>
+          <p id="claim-hypothesis" class="hypothesis-text"></p>
+          <div class="pin-section-label">
+            <span>STEP 1 · PIN CORE LOGICAL VARIABLE</span>
+            <span id="pin-status-tag">UNPINNED</span>
+          </div>
+          <div id="pin-chips" class="pin-chips"></div>
+          <div id="pin-feedback" class="pin-feedback">Select the core relationship tested by the hypothesis to activate variable-match scanning.</div>
+        </div>
+
+        <div class="terminal-card source-panel">
+          <div id="source-title" class="source-title">DATA READOUT</div>
+          <div id="source-content"></div>
+        </div>
+      </section>
+
+      <section class="right-col">
+        <div class="evidence-header">
+          <span class="title">STEP 2 · AUDIT CANDIDATE EVIDENCE</span>
+          <span id="scan-pill" class="scan-pill">PIN VARIABLE TO SCAN</span>
+        </div>
+        <div id="cards-grid" class="cards-grid"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- TITLE OVERLAY -->
+  <div id="title-overlay" class="screen-overlay">
+    <div class="title-panel">
+      <div class="vault-badge">SAT / ACT COMMAND OF TEXTUAL EVIDENCE</div>
+      <h1 class="title-heading">CLAIM &amp; EVIDENCE VAULT</h1>
+      <p class="title-sub">
+        Audit quantitative data tables and literary findings. Reject true-sounding distractors that miss the exact logical variable—and lock in the single proof.
+      </p>
+      <div class="protocol-steps">
+        <div class="protocol-step">
+          <div class="step-num">01 · PIN VARIABLE</div>
+          <div class="step-desc">Lock the hypothesis’s core relationship to highlight matching terms.</div>
+        </div>
+        <div class="protocol-step">
+          <div class="step-num">02 · SHRED DISTRACTORS</div>
+          <div class="step-desc">Shred off-target cards that sound true but miss the exact claim.</div>
+        </div>
+        <div class="protocol-step">
+          <div class="step-num">03 · LOCK IN PROOF</div>
+          <div class="step-desc">Verify the one quote or table finding that proves or weakens it.</div>
+        </div>
+      </div>
+      <div id="title-records" class="title-records"></div>
+      <button id="btn-start" class="primary-cta" type="button">START AUDIT</button>
+      <div id="control-hint" class="control-hint">Click chips &amp; cards · Keys: 1-4 Lock In · M Mute</div>
+    </div>
+  </div>
+
+  <!-- VERIFIED / LOCKDOWN OVERLAY -->
+  <div id="feedback-overlay" class="screen-overlay hidden">
+    <div id="feedback-modal" class="result-modal verified">
+      <div id="feedback-stamp" class="stamp-badge verified">VERIFIED</div>
+      <p id="feedback-diagnostic" class="modal-diagnostic"></p>
+      <div id="feedback-breakdown" class="score-breakdown"></div>
+      <button id="btn-feedback-action" class="primary-cta" type="button">NEXT CASE</button>
+    </div>
+  </div>
+
+  <!-- DEBRIEF / GAME OVER OVERLAY -->
+  <div id="debrief-overlay" class="screen-overlay hidden">
+    <div class="debrief-panel">
+      <div class="vault-badge" id="debrief-badge">AUDIT SHIFT DEBRIEF</div>
+      <h2 class="title-heading" id="debrief-title" style="font-size: clamp(26px, 4vw, 38px);">SHIFT COMPLETE</h2>
+      <p class="title-sub" id="debrief-sub" style="margin-bottom: 12px;"></p>
+      <div class="debrief-stats">
+        <div class="debrief-stat-box">
+          <div class="num" id="stat-score">0</div>
+          <div class="cap">FINAL SCORE</div>
+        </div>
+        <div class="debrief-stat-box">
+          <div class="num" id="stat-accuracy">100%</div>
+          <div class="cap">FIRST-TRY ACC</div>
+        </div>
+        <div class="debrief-stat-box">
+          <div class="num" id="stat-cleared">0/10</div>
+          <div class="cap">CASES VERIFIED</div>
+        </div>
+        <div class="debrief-stat-box">
+          <div class="num" id="stat-shredded">0</div>
+          <div class="cap">SHREDDED</div>
+        </div>
+      </div>
+      <div id="debrief-ledger" class="debrief-ledger"></div>
+      <button id="btn-replay" class="primary-cta" type="button">START NEW SHIFT</button>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

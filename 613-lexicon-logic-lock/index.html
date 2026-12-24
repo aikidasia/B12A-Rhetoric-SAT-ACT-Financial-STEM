@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="portrait">
+  <title>Lexicon Logic Lock</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+  <canvas id="fx-canvas" aria-hidden="true"></canvas>
+
+  <div id="app" class="app-shell">
+    <!-- Top Persistent Telemetry HUD (visible during gameplay) -->
+    <header id="hud-bar" class="hud-bar hidden" aria-label="Exam Telemetry">
+      <div class="hud-group hud-left">
+        <span class="brand-chip">LEXICON LAB</span>
+        <span id="hud-round" class="mono-stat">PASSAGE 1 / 8</span>
+      </div>
+
+      <div class="hud-group hud-center">
+        <div class="confidence-wrap" title="Confidence Meter">
+          <div class="confidence-header">
+            <span class="hud-label">CONFIDENCE</span>
+            <span id="hud-confidence-pct" class="mono-stat emerald-text">70%</span>
+            <span id="hud-boost-badge" class="boost-badge hidden">+12%</span>
+          </div>
+          <div class="confidence-track">
+            <div id="confidence-fill" class="confidence-fill" style="width: 70%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-group hud-right">
+        <div class="stat-pill">
+          <span class="hud-label">SCORE</span>
+          <span id="hud-score" class="mono-stat cyan-text">0</span>
+        </div>
+        <div class="stat-pill">
+          <span class="hud-label">STREAK</span>
+          <span id="hud-streak" class="mono-stat amber-text">×1</span>
+        </div>
+        <div id="clock-pill" class="stat-pill clock-pill">
+          <span class="hud-label">PACE</span>
+          <span id="hud-timer" class="mono-stat">00:50</span>
+        </div>
+        <button id="btn-mute" class="icon-btn" type="button" aria-label="Toggle Sound" title="Toggle Sound">
+          <span id="mute-icon">SFX ON</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Title Screen Overlay -->
+    <main id="screen-title" class="screen-center">
+      <section class="title-card" aria-labelledby="game-title">
+        <div class="eyebrow-row">
+          <span class="eyebrow-dot"></span>
+          <span class="eyebrow-text">SAT / ACT WORDS-IN-CONTEXT WORKBENCH</span>
+        </div>
+        <h1 id="game-title" class="game-title">LEXICON LOGIC LOCK</h1>
+        <p class="title-tagline">
+          Highlight the logical signal clue, predict the blank's polarity, and eliminate nuance traps before the pace clock runs out.
+        </p>
+
+        <div class="protocol-preview">
+          <div class="proto-step">
+            <span class="proto-num">01</span>
+            <span class="proto-name">Clue Lock</span>
+          </div>
+          <span class="proto-arrow">→</span>
+          <div class="proto-step">
+            <span class="proto-num">02</span>
+            <span class="proto-name">Polarity (+ / − / =)</span>
+          </div>
+          <span class="proto-arrow">→</span>
+          <div class="proto-step">
+            <span class="proto-num">03</span>
+            <span class="proto-name">Trap Elimination</span>
+          </div>
+        </div>
+
+        <div class="pace-selector" role="group" aria-label="Pace Clock Mode">
+          <button type="button" class="pace-btn" data-pace="calm">
+            <span class="pace-title">Lab Calm</span>
+            <span class="pace-sub">65s / item</span>
+          </button>
+          <button type="button" class="pace-btn active" data-pace="standard">
+            <span class="pace-title">Standard</span>
+            <span class="pace-sub">50s / item</span>
+          </button>
+          <button type="button" class="pace-btn" data-pace="blitz">
+            <span class="pace-title">Blitz Drill</span>
+            <span class="pace-sub">35s / item</span>
+          </button>
+        </div>
+
+        <div class="title-actions">
+          <button id="btn-start" class="primary-btn" type="button">START SESSION</button>
+        </div>
+
+        <div id="title-records" class="records-strip hidden">
+          <span>BEST SCORE: <strong id="rec-high-score" class="mono-stat cyan-text">0</strong></span>
+          <span class="rec-sep">•</span>
+          <span>BEST ACCURACY: <strong id="rec-best-acc" class="mono-stat emerald-text">0%</strong></span>
+        </div>
+      </section>
+    </main>
+
+    <!-- Active Gameplay Workbench -->
+    <main id="screen-play" class="workbench hidden" aria-label="Exam Workbench">
+      <div class="step-strip" aria-label="Lock Steps">
+        <div id="step-pill-1" class="step-pill active">
+          <span class="step-num">1</span>
+          <span class="step-text">Highlight Signal Clue</span>
+        </div>
+        <div class="step-connector"></div>
+        <div id="step-pill-2" class="step-pill">
+          <span class="step-num">2</span>
+          <span class="step-text">Predict Polarity</span>
+        </div>
+        <div class="step-connector"></div>
+        <div id="step-pill-3" class="step-pill">
+          <span class="step-num">3</span>
+          <span class="step-text">Eliminate Traps &amp; Lock</span>
+        </div>
+      </div>
+
+      <div class="workbench-grid">
+        <!-- Left Column: Dense 4-Sentence Passage Evidence Desk -->
+        <section class="panel passage-panel" aria-label="Evidence Passage">
+          <div class="panel-header">
+            <div class="meta-tags">
+              <span id="passage-domain" class="domain-badge">ASTROPHYSICS</span>
+              <span id="passage-difficulty" class="diff-badge">STANDARD</span>
+            </div>
+            <button id="btn-magnifier" class="magnifier-btn" type="button" title="Magnifier Pulse Hint (M)">
+              <span class="mag-icon">◎</span>
+              <span>Magnifier Pulse</span>
+            </button>
+          </div>
+
+          <h2 id="passage-title" class="passage-title">Atmospheric Biosignatures</h2>
+
+          <div id="passage-body" class="passage-body" role="region" aria-live="polite"></div>
+
+          <div id="feedback-bar" class="feedback-bar info">
+            <div class="feedback-content">
+              <span id="feedback-badge" class="feedback-badge">STEP 1</span>
+              <p id="feedback-text" class="feedback-text">
+                Select the exact logical signal phrase in the passage that governs the blank.
+              </p>
+            </div>
+            <button id="btn-next" class="next-btn hidden" type="button">Next Passage →</button>
+          </div>
+        </section>
+
+        <!-- Right Column: Polarity & Vocabulary Matrix -->
+        <section class="controls-column" aria-label="Logic Controls">
+          <!-- Step 2: Direction Prediction -->
+          <div id="direction-panel" class="panel direction-panel locked">
+            <div class="panel-header compact">
+              <span class="panel-title">DIRECTION PREDICTION</span>
+              <span id="dir-status" class="lock-tag">LOCKED · STEP 1</span>
+            </div>
+            <div class="direction-grid">
+              <button type="button" class="dir-btn" data-dir="positive" disabled>
+                <span class="dir-symbol plus">+</span>
+                <span class="dir-label">Support</span>
+                <span class="dir-sub">Reinforces</span>
+              </button>
+              <button type="button" class="dir-btn" data-dir="negative" disabled>
+                <span class="dir-symbol minus">−</span>
+                <span class="dir-label">Contrast</span>
+                <span class="dir-sub">Opposes</span>
+              </button>
+              <button type="button" class="dir-btn" data-dir="neutral" disabled>
+                <span class="dir-symbol neutral">=</span>
+                <span class="dir-label">Nuance</span>
+                <span class="dir-sub">Qualifies</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Step 3: Vocabulary Trap Elimination & Precision Lock -->
+          <div id="vocab-panel" class="panel vocab-panel locked">
+            <div class="panel-header compact">
+              <span class="panel-title">PRECISION VOCABULARY LOCK</span>
+              <span id="vocab-status" class="lock-tag">LOCKED · STEP 2</span>
+            </div>
+            <p id="vocab-instruction" class="vocab-hint">
+              Strike out traps with <strong>✕</strong> (or right-click) to isolate the exact word, or click a tile to Lock In.
+            </p>
+            <div id="vocab-grid" class="vocab-grid"></div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Session Summary / Game Over Screen -->
+    <main id="screen-summary" class="screen-center hidden" aria-label="Session Summary">
+      <section class="summary-card">
+        <div class="eyebrow-row">
+          <span class="eyebrow-dot emerald"></span>
+          <span class="eyebrow-text">EXAM-LAB DIAGNOSTIC REPORT</span>
+        </div>
+        <h2 class="summary-title">SESSION COMPLETE</h2>
+
+        <div class="summary-stats">
+          <div class="sum-stat">
+            <span class="sum-label">FINAL SCORE</span>
+            <span id="sum-score" class="sum-value cyan-text">0</span>
+          </div>
+          <div class="sum-stat">
+            <span class="sum-label">ACCURACY</span>
+            <span id="sum-accuracy" class="sum-value emerald-text">0%</span>
+          </div>
+          <div class="sum-stat">
+            <span class="sum-label">AVG PACE</span>
+            <span id="sum-pace" class="sum-value">0.0s</span>
+          </div>
+          <div class="sum-stat">
+            <span class="sum-label">MAX STREAK</span>
+            <span id="sum-streak" class="sum-value amber-text">0</span>
+          </div>
+        </div>
+
+        <div id="sum-new-best" class="new-best-banner hidden">★ NEW PERSONAL HIGH SCORE ★</div>
+
+        <div id="summary-log" class="summary-log"></div>
+
+        <div class="summary-actions">
+          <button id="btn-play-again" class="primary-btn" type="button">PLAY AGAIN</button>
+          <button id="btn-back-title" class="secondary-btn" type="button">TITLE SCREEN</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

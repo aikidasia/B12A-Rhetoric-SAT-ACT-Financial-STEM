@@ -1,0 +1,1206 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Discourse Flow Router — SAT/ACT Text Structure Scanner</title>
+  <style>
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-navy: #091224;
+      --panel-bg: rgba(11, 22, 43, 0.88);
+      --panel-border: rgba(96, 165, 250, 0.28);
+      --text-primary: #eef6ff;
+      --text-secondary: #9bb4d4;
+      --amber: #f5a623;
+      --amber-soft: rgba(245, 166, 35, 0.16);
+      --blue: #38bdf8;
+      --blue-soft: rgba(56, 189, 248, 0.16);
+      --emerald: #10b981;
+      --emerald-soft: rgba(16, 185, 129, 0.16);
+      --danger: #ff5757;
+      --font-display: 'ChakraPetch', system-ui, -apple-system, sans-serif;
+      --font-mono: 'SpaceMono', ui-monospace, monospace;
+      --font-reading: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-navy);
+      color: var(--text-primary);
+      font-family: var(--font-display);
+      user-select: none;
+    }
+
+    #app {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #blueprint-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      z-index: 0;
+    }
+
+    /* Main HUD & Gameplay Layer */
+    #game-shell {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    #game-shell.hidden {
+      display: none;
+    }
+
+    /* Top HUD Bar */
+    .hud-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: rgba(8, 17, 35, 0.88);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 10px;
+      padding: 8px 14px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(148, 197, 255, 0.14);
+      pointer-events: auto;
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+
+    .hud-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .hud-emblem {
+      width: 30px;
+      height: 30px;
+      object-fit: contain;
+      flex-shrink: 0;
+      filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.45));
+    }
+
+    .circuit-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .circuit-code-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: var(--blue);
+    }
+
+    .domain-pill {
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.15);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #bae6fd;
+      font-size: 10px;
+    }
+
+    .circuit-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: 0.03em;
+      line-height: 1.15;
+    }
+
+    .hud-center-legend {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(15, 29, 56, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+
+    .legend-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+    .legend-dot.setup { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+    .legend-dot.contrast { background: var(--blue); box-shadow: 0 0 8px var(--blue); }
+    .legend-dot.resolution { background: var(--emerald); box-shadow: 0 0 8px var(--emerald); }
+
+    .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .stat-box {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      padding: 2px 9px;
+      background: rgba(15, 28, 54, 0.78);
+      border: 1px solid rgba(96, 165, 250, 0.22);
+      border-radius: 7px;
+      min-width: 64px;
+    }
+
+    .stat-label {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      letter-spacing: 0.08em;
+      color: var(--text-secondary);
+    }
+
+    .stat-value {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .stat-value.streak-hot {
+      color: var(--amber);
+    }
+
+    .icon-btn {
+      min-width: 40px;
+      min-height: 40px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      background: rgba(15, 31, 61, 0.9);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+
+    .icon-btn:hover {
+      background: rgba(30, 58, 105, 0.95);
+      border-color: var(--blue);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Main 2-Column Workspace */
+    .workspace {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 310px;
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    /* Circuit Board Area */
+    .circuit-board-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 6px 4px;
+      pointer-events: auto;
+    }
+
+    .circuit-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 44px;
+      row-gap: 42px;
+      width: 100%;
+      max-width: 900px;
+      margin: auto;
+      align-items: stretch;
+    }
+
+    /* Sentence Node Cards */
+    .sentence-node {
+      position: relative;
+      background: var(--panel-bg);
+      border: 1.5px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 13px 15px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 10px 26px rgba(3, 9, 22, 0.55);
+      transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+      backdrop-filter: blur(4px);
+    }
+
+    .sentence-node.role-setup:not(.unsolved) {
+      border-color: rgba(245, 166, 35, 0.65);
+      box-shadow: 0 8px 24px rgba(3, 9, 22, 0.55), 0 0 16px rgba(245, 166, 35, 0.14);
+    }
+
+    .sentence-node.role-contrast:not(.unsolved) {
+      border-color: rgba(56, 189, 248, 0.7);
+      box-shadow: 0 8px 24px rgba(3, 9, 22, 0.55), 0 0 16px rgba(56, 189, 248, 0.16);
+    }
+
+    .sentence-node.role-resolution:not(.unsolved) {
+      border-color: rgba(16, 185, 129, 0.7);
+      box-shadow: 0 8px 24px rgba(3, 9, 22, 0.55), 0 0 16px rgba(16, 185, 129, 0.16);
+    }
+
+    .sentence-node.active-target {
+      border: 2px solid #7dd3fc;
+      background: rgba(13, 29, 58, 0.94);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18), 0 0 28px rgba(56, 189, 248, 0.28);
+    }
+
+    .sentence-node.drop-hover {
+      border-color: #ffffff;
+      box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.42), 0 0 34px rgba(56, 189, 248, 0.5);
+      transform: scale(1.015);
+    }
+
+    .sentence-node.locked-target {
+      opacity: 0.76;
+      border-style: dashed;
+      border-color: rgba(148, 163, 184, 0.35);
+    }
+
+    .sentence-node.context-neighbor {
+      box-shadow: 0 0 0 1px rgba(186, 230, 253, 0.25), 0 10px 26px rgba(3, 9, 22, 0.55);
+    }
+
+    .sentence-node.shake {
+      animation: nodeShake 0.38s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+      border-color: var(--danger) !important;
+      box-shadow: 0 0 26px rgba(255, 87, 87, 0.55) !important;
+    }
+
+    @keyframes nodeShake {
+      15%, 85% { transform: translateX(-4px); }
+      30%, 70% { transform: translateX(5px); }
+      45%, 60% { transform: translateX(-5px); }
+    }
+
+    .node-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .node-index-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .node-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: rgba(148, 163, 184, 0.16);
+      color: #dbeafe;
+      letter-spacing: 0.05em;
+    }
+
+    .context-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(56, 189, 248, 0.16);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      letter-spacing: 0.05em;
+    }
+
+    .role-badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      padding: 3px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .role-badge.setup {
+      background: var(--amber-soft);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 166, 35, 0.55);
+    }
+
+    .role-badge.contrast {
+      background: var(--blue-soft);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.55);
+    }
+
+    .role-badge.resolution {
+      background: var(--emerald-soft);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.55);
+    }
+
+    .node-text {
+      font-family: var(--font-reading);
+      font-size: 14.5px;
+      line-height: 1.5;
+      color: #e6f0ff;
+      letter-spacing: 0.005em;
+    }
+
+    .sentence-node.active-target .node-text {
+      color: #ffffff;
+      text-decoration: underline;
+      text-decoration-color: rgba(56, 189, 248, 0.72);
+      text-underline-offset: 4px;
+      text-decoration-thickness: 2px;
+    }
+
+    /* Open Socket Slot inside Target Node */
+    .socket-slot {
+      margin-top: 2px;
+      padding: 8px 11px;
+      border-radius: 8px;
+      border: 1.5px dashed rgba(125, 211, 252, 0.65);
+      background: rgba(7, 16, 33, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #bae6fd;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .socket-slot.pulse {
+      animation: socketPulse 1.8s ease-in-out infinite;
+    }
+
+    @keyframes socketPulse {
+      0%, 100% { border-color: rgba(125, 211, 252, 0.5); box-shadow: inset 0 0 10px rgba(56, 189, 248, 0.08); }
+      50% { border-color: rgba(125, 211, 252, 0.95); box-shadow: inset 0 0 16px rgba(56, 189, 248, 0.24); }
+    }
+
+    .socket-slot.solved-setup {
+      border-style: solid;
+      border-color: var(--amber);
+      background: rgba(245, 166, 35, 0.16);
+      color: #fde68a;
+    }
+
+    .socket-slot.solved-contrast {
+      border-style: solid;
+      border-color: var(--blue);
+      background: rgba(56, 189, 248, 0.16);
+      color: #bae6fd;
+    }
+
+    .socket-slot.solved-resolution {
+      border-style: solid;
+      border-color: var(--emerald);
+      background: rgba(16, 185, 129, 0.18);
+      color: #a7f3d0;
+    }
+
+    /* Right Panel: Function Chip Tray & Diagnostic Console */
+    .side-console {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 0;
+      pointer-events: auto;
+    }
+
+    .console-card {
+      background: rgba(8, 18, 37, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 12px;
+      padding: 12px 13px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .console-card.tray-card {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+    }
+
+    .panel-kicker {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: var(--blue);
+      border-bottom: 1px solid rgba(56, 189, 248, 0.2);
+      padding-bottom: 6px;
+    }
+
+    .tray-instruction {
+      font-family: var(--font-reading);
+      font-size: 12.5px;
+      line-height: 1.4;
+      color: var(--text-secondary);
+    }
+
+    .chip-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .function-chip {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding: 10px 12px 10px 15px;
+      min-height: 54px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, rgba(16, 33, 64, 0.96), rgba(10, 22, 44, 0.96));
+      border: 1.5px solid rgba(96, 165, 250, 0.34);
+      color: var(--text-primary);
+      cursor: grab;
+      touch-action: none;
+      text-align: left;
+      transition: transform 0.14s, border-color 0.14s, box-shadow 0.14s, opacity 0.2s;
+      overflow: hidden;
+    }
+
+    .function-chip::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 5px;
+    }
+
+    .function-chip.role-setup::before { background: var(--amber); box-shadow: 0 0 10px var(--amber); }
+    .function-chip.role-contrast::before { background: var(--blue); box-shadow: 0 0 10px var(--blue); }
+    .function-chip.role-resolution::before { background: var(--emerald); box-shadow: 0 0 10px var(--emerald); }
+
+    .function-chip:hover:not(.used) {
+      transform: translateY(-2px);
+      border-color: #bae6fd;
+      box-shadow: 0 6px 18px rgba(56, 189, 248, 0.22);
+    }
+
+    .function-chip:active:not(.used) {
+      cursor: grabbing;
+      transform: scale(0.98);
+    }
+
+    .function-chip.used {
+      opacity: 0.38;
+      cursor: default;
+      pointer-events: none;
+    }
+
+    .function-chip.bounce-back {
+      animation: chipBounce 0.42s ease-out;
+      border-color: var(--danger);
+    }
+
+    @keyframes chipBounce {
+      0% { transform: translateX(-14px) scale(0.95); }
+      40% { transform: translateX(8px) scale(1.03); }
+      70% { transform: translateX(-4px); }
+      100% { transform: translateX(0); }
+    }
+
+    .chip-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .chip-label {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: #f8fafc;
+    }
+
+    .chip-code {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-secondary);
+      background: rgba(148, 163, 184, 0.14);
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    .chip-desc {
+      font-family: var(--font-reading);
+      font-size: 11.5px;
+      line-height: 1.32;
+      color: #9bb4d4;
+    }
+
+    /* Diagnostic Hint Console */
+    .diagnostic-box {
+      min-height: 92px;
+      border-color: rgba(56, 189, 248, 0.28);
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .diagnostic-box.warn {
+      border-color: rgba(255, 87, 87, 0.78);
+      background: rgba(48, 14, 24, 0.9);
+    }
+
+    .diagnostic-box.success {
+      border-color: rgba(16, 185, 129, 0.75);
+      background: rgba(9, 41, 35, 0.9);
+    }
+
+    .diagnostic-text {
+      font-family: var(--font-reading);
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: #dbeafe;
+    }
+
+    /* Floating dragged chip clone */
+    #drag-ghost {
+      position: fixed;
+      z-index: 50;
+      pointer-events: none;
+      width: 240px;
+      opacity: 0.96;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.65), 0 0 20px rgba(56, 189, 248, 0.45);
+      transform: translate(-50%, -50%) scale(1.03);
+      display: none;
+    }
+
+    /* Overlays: Title, Summary Report, Final Report */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: radial-gradient(circle at 50% 42%, rgba(9, 18, 36, 0.56), rgba(5, 10, 22, 0.86));
+      backdrop-filter: blur(4px);
+    }
+
+    .overlay-backdrop.hidden {
+      display: none;
+    }
+
+    .blueprint-modal {
+      width: 100%;
+      max-width: 660px;
+      max-height: 92dvh;
+      overflow-y: auto;
+      background: rgba(8, 18, 38, 0.95);
+      border: 1.5px solid rgba(56, 189, 248, 0.5);
+      border-radius: 16px;
+      padding: 26px 28px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72), 0 0 42px rgba(56, 189, 248, 0.16);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      position: relative;
+    }
+
+    .title-hero {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 10px;
+    }
+
+    .title-emblem {
+      width: 86px;
+      height: 86px;
+      object-fit: contain;
+      filter: drop-shadow(0 0 18px rgba(56, 189, 248, 0.5));
+      animation: floatEmblem 3.2s ease-in-out infinite;
+    }
+
+    @keyframes floatEmblem {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+    }
+
+    .title-kicker {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      color: var(--blue);
+      text-transform: uppercase;
+    }
+
+    .title-main {
+      font-size: clamp(28px, 4.4vw, 42px);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      line-height: 1.05;
+      color: #ffffff;
+      text-shadow: 0 0 24px rgba(56, 189, 248, 0.4);
+    }
+
+    .title-sub {
+      font-family: var(--font-reading);
+      font-size: 14.5px;
+      line-height: 1.5;
+      color: #b7cce6;
+      max-width: 520px;
+    }
+
+    .role-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      width: 100%;
+    }
+
+    .role-card {
+      padding: 10px 11px;
+      border-radius: 10px;
+      background: rgba(14, 29, 58, 0.8);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .role-card.setup { border-top: 3px solid var(--amber); }
+    .role-card.contrast { border-top: 3px solid var(--blue); }
+    .role-card.resolution { border-top: 3px solid var(--emerald); }
+
+    .role-card-title {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+    }
+    .role-card.setup .role-card-title { color: #fcd34d; }
+    .role-card.contrast .role-card-title { color: #7dd3fc; }
+    .role-card.resolution .role-card-title { color: #6ee7b7; }
+
+    .role-card-copy {
+      font-family: var(--font-reading);
+      font-size: 12px;
+      color: #9bb4d4;
+      line-height: 1.35;
+    }
+
+    .primary-cta {
+      min-height: 48px;
+      padding: 12px 28px;
+      border-radius: 10px;
+      border: 1.5px solid #7dd3fc;
+      background: linear-gradient(135deg, #0ea5e9, #0284c7);
+      color: #ffffff;
+      font-family: var(--font-display);
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 8px 26px rgba(14, 165, 233, 0.42);
+      transition: transform 0.14s, box-shadow 0.14s, filter 0.14s;
+      align-self: center;
+    }
+
+    .primary-cta:hover {
+      filter: brightness(1.1);
+      transform: translateY(-1px);
+      box-shadow: 0 10px 30px rgba(56, 189, 248, 0.55);
+    }
+
+    .primary-cta:active {
+      transform: scale(0.98);
+    }
+
+    .best-record-line {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      text-align: center;
+    }
+
+    /* Summary Report Rows */
+    .report-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1px solid rgba(16, 185, 129, 0.35);
+      padding-bottom: 10px;
+    }
+
+    .report-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: #6ee7b7;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(16, 185, 129, 0.5);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .report-thesis {
+      font-family: var(--font-reading);
+      font-size: 13.5px;
+      line-height: 1.48;
+      color: #dbeafe;
+      background: rgba(15, 31, 61, 0.78);
+      border-left: 3px solid var(--emerald);
+      padding: 10px 12px;
+      border-radius: 6px;
+    }
+
+    .flow-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .flow-step {
+      display: grid;
+      grid-template-columns: 34px 148px 1fr;
+      gap: 10px;
+      align-items: center;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(13, 27, 53, 0.82);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+    }
+
+    .flow-step-num {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: #93c5fd;
+    }
+
+    .flow-step-note {
+      font-family: var(--font-reading);
+      font-size: 12.5px;
+      color: #cbd5e1;
+      line-height: 1.38;
+    }
+
+    .final-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .final-stat {
+      background: rgba(14, 29, 58, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .final-stat-val {
+      font-family: var(--font-mono);
+      font-size: 24px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .final-stat-lbl {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      color: var(--text-secondary);
+      margin-top: 3px;
+    }
+
+    /* Compact Landscape / Editor Pane (~820px or 844x390 phone landscape) */
+    @media (max-width: 980px) {
+      .hud-center-legend {
+        display: none;
+      }
+      .workspace {
+        grid-template-columns: minmax(0, 1fr) 252px;
+        gap: 10px;
+      }
+      .circuit-grid {
+        column-gap: 24px;
+        row-gap: 24px;
+      }
+      .sentence-node {
+        padding: 10px 11px;
+        gap: 6px;
+      }
+      .node-text {
+        font-size: 13px;
+        line-height: 1.42;
+      }
+      .chip-label {
+        font-size: 13px;
+      }
+      .chip-desc {
+        font-size: 11px;
+      }
+    }
+
+    @media (max-height: 460px) {
+      #game-shell {
+        padding: 6px 10px;
+        gap: 6px;
+      }
+      .hud-bar {
+        padding: 4px 10px;
+      }
+      .circuit-title {
+        font-size: 13.5px;
+      }
+      .workspace {
+        grid-template-columns: minmax(0, 1fr) 264px;
+        gap: 10px;
+      }
+      .circuit-grid {
+        column-gap: 18px;
+        row-gap: 16px;
+      }
+      .sentence-node {
+        padding: 8px 10px;
+        gap: 4px;
+      }
+      .node-text {
+        font-size: 12px;
+        line-height: 1.32;
+      }
+      .socket-slot {
+        padding: 4px 8px;
+        font-size: 10px;
+      }
+      .side-console {
+        gap: 6px;
+      }
+      .console-card {
+        padding: 7px 9px;
+        gap: 5px;
+      }
+      .panel-kicker {
+        font-size: 10px;
+        padding-bottom: 4px;
+      }
+      .tray-instruction {
+        display: none;
+      }
+      .chip-list {
+        gap: 5px;
+      }
+      .function-chip {
+        min-height: 36px;
+        padding: 6px 9px 6px 12px;
+        justify-content: center;
+      }
+      .chip-label {
+        font-size: 12.5px;
+      }
+      .chip-code {
+        font-size: 9.5px;
+        white-space: nowrap;
+      }
+      .chip-desc {
+        display: none;
+      }
+      .diagnostic-box {
+        min-height: 54px;
+      }
+      .diagnostic-text {
+        font-size: 11px;
+        line-height: 1.32;
+      }
+      .blueprint-modal {
+        padding: 16px 18px;
+        gap: 10px;
+      }
+      .title-emblem {
+        width: 54px;
+        height: 54px;
+      }
+      .role-strip {
+        display: none;
+      }
+    }
+
+    /* Portrait Phone Fallback */
+    @media (max-width: 680px) and (orientation: portrait) {
+      .workspace {
+        grid-template-columns: 1fr;
+        grid-template-rows: minmax(0, 1fr) auto;
+      }
+      .circuit-grid {
+        grid-template-columns: 1fr;
+        row-gap: 22px;
+      }
+      .chip-list {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 7px;
+      }
+      .chip-desc {
+        display: none;
+      }
+      .diagnostic-box {
+        min-height: 64px;
+      }
+      .role-strip {
+        grid-template-columns: 1fr;
+      }
+      .flow-step {
+        grid-template-columns: 28px 1fr;
+      }
+      .flow-step-note {
+        grid-column: 1 / -1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <canvas id="blueprint-canvas"></canvas>
+
+    <!-- Live Gameplay Shell -->
+    <div id="game-shell" class="hidden">
+      <header class="hud-bar">
+        <div class="hud-left">
+          <img class="hud-emblem" src="assets/sprites/chip_emblem.png" alt="Circuit Emblem">
+          <div class="circuit-meta">
+            <div class="circuit-code-row">
+              <span id="hud-level-code">CIRCUIT 01 / 06</span>
+              <span id="hud-domain" class="domain-pill">MARINE BIOLOGY</span>
+              <span id="hud-socket-progress">SOCKET 1/1</span>
+            </div>
+            <div id="hud-title" class="circuit-title">The Bioluminescent Paradox</div>
+          </div>
+        </div>
+
+        <div class="hud-center-legend" aria-label="Circuit Color Legend">
+          <span class="legend-item"><span class="legend-dot setup"></span>Setup</span>
+          <span class="legend-item"><span class="legend-dot contrast"></span>Shift / Contrast</span>
+          <span class="legend-item"><span class="legend-dot resolution"></span>Support / Resolve</span>
+        </div>
+
+        <div class="hud-right">
+          <div class="stat-box">
+            <span class="stat-label">SCORE</span>
+            <span id="hud-score" class="stat-value">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">ACCURACY</span>
+            <span id="hud-accuracy" class="stat-value">100%</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">STREAK</span>
+            <span id="hud-streak" class="stat-value">0</span>
+          </div>
+          <button id="btn-mute" class="icon-btn" type="button" title="Toggle Audio (M)">SFX ON</button>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <section class="circuit-board-wrap" aria-label="Passage Circuit Board">
+          <div id="circuit-grid" class="circuit-grid"></div>
+        </section>
+
+        <aside class="side-console" aria-label="Function Chip Tray and Diagnostics">
+          <div class="console-card tray-card">
+            <div class="panel-kicker">
+              <span>FUNCTION CHIPS</span>
+              <span id="tray-mode-hint">CLICK OR DRAG</span>
+            </div>
+            <p id="tray-instruction" class="tray-instruction">
+              Inspect the sentences immediately before and after the underlined target, then snap the matching function chip into the open socket.
+            </p>
+            <div id="chip-list" class="chip-list"></div>
+          </div>
+
+          <div id="diagnostic-box" class="console-card diagnostic-box">
+            <div class="panel-kicker">
+              <span id="diagnostic-title">SCANNER DIAGNOSTIC</span>
+              <span id="diagnostic-status">READY</span>
+            </div>
+            <p id="diagnostic-text" class="diagnostic-text">
+              Trace how the highlighted sentence connects its neighboring sentences.
+            </p>
+          </div>
+        </aside>
+      </main>
+    </div>
+
+    <!-- Floating Drag Ghost -->
+    <div id="drag-ghost" class="function-chip"></div>
+
+    <!-- Title Overlay -->
+    <div id="title-overlay" class="overlay-backdrop">
+      <div class="blueprint-modal">
+        <div class="title-hero">
+          <img class="title-emblem" src="assets/sprites/chip_emblem.png" alt="Discourse Flow Router Chip">
+          <div class="title-kicker">SAT / ACT Reading · Text Structure &amp; Function Scanner</div>
+          <h1 class="title-main">DISCOURSE FLOW ROUTER</h1>
+          <p class="title-sub">
+            Map how each highlighted sentence drives an argument forward. Inspect the lines immediately before and after the open socket, then snap the matching Function Chip into the circuit.
+          </p>
+        </div>
+
+        <div class="role-strip">
+          <div class="role-card setup">
+            <div class="role-card-title">AMBER · SETUP</div>
+            <div class="role-card-copy">Frames context or introduces a puzzle that drives the passage.</div>
+          </div>
+          <div class="role-card contrast">
+            <div class="role-card-title">BLUE · SHIFT</div>
+            <div class="role-card-copy">Cites a counterexample, qualifies a claim, or pivots perspective.</div>
+          </div>
+          <div class="role-card resolution">
+            <div class="role-card-title">EMERALD · RESOLVE</div>
+            <div class="role-card-copy">Supplies supporting evidence or resolves an earlier objection.</div>
+          </div>
+        </div>
+
+        <button id="btn-start" class="primary-cta" type="button">INITIALIZE SCANNER</button>
+        <div id="title-best-record" class="best-record-line">6 Passage Circuits · Drag or Tap Chips to Route</div>
+      </div>
+    </div>
+
+    <!-- Circuit Lock-In Analytical Summary Overlay -->
+    <div id="summary-overlay" class="overlay-backdrop hidden">
+      <div class="blueprint-modal">
+        <div class="report-header">
+          <div>
+            <div id="summary-code" class="title-kicker">CIRCUIT-01 LOCKED</div>
+            <h2 id="summary-title" style="font-size: 22px; margin-top: 2px;">The Bioluminescent Paradox</h2>
+          </div>
+          <span class="report-badge">CIRCUIT LOCKED</span>
+        </div>
+
+        <p id="summary-thesis" class="report-thesis"></p>
+        <div id="summary-flow-steps" class="flow-steps"></div>
+
+        <button id="btn-next-circuit" class="primary-cta" type="button">NEXT CIRCUIT</button>
+      </div>
+    </div>
+
+    <!-- Final Completion Overlay -->
+    <div id="final-overlay" class="overlay-backdrop hidden">
+      <div class="blueprint-modal">
+        <div class="title-hero">
+          <img class="title-emblem" src="assets/sprites/chip_emblem.png" alt="Master Blueprint Emblem">
+          <div class="title-kicker">ALL 6 DISCOURSE CIRCUITS VERIFIED</div>
+          <h2 id="final-rank" class="title-main" style="font-size: 32px;">LEAD DISCOURSE ARCHITECT</h2>
+          <p class="title-sub">
+            Every passage logic circuit locked in cleanly. Your rhetorical structure diagnostics are archived below.
+          </p>
+        </div>
+
+        <div class="final-stats-grid">
+          <div class="final-stat">
+            <div id="final-score" class="final-stat-val">0</div>
+            <div class="final-stat-lbl">TOTAL SCORE</div>
+          </div>
+          <div class="final-stat">
+            <div id="final-accuracy" class="final-stat-val">100%</div>
+            <div class="final-stat-lbl">ACCURACY</div>
+          </div>
+          <div class="final-stat">
+            <div id="final-streak" class="final-stat-val">0</div>
+            <div class="final-stat-lbl">MAX STREAK</div>
+          </div>
+        </div>
+
+        <button id="btn-replay" class="primary-cta" type="button">RUN NEW DIAGNOSTIC</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

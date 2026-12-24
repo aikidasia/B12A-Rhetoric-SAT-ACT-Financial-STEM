@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Synthesis Desk</title>
+  <link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+  <canvas id="desk-canvas" aria-hidden="true"></canvas>
+
+  <div id="game-root" class="game-root">
+    <!-- Title Overlay -->
+    <section id="title-screen" class="title-screen" aria-label="Synthesis Desk Title Screen">
+      <div class="title-card">
+        <div class="title-props" aria-hidden="true">
+          <img class="prop-img prop-highlighter" src="assets/sprites/highlighter_pen.png" alt="">
+          <img class="prop-img prop-stamp" src="assets/sprites/stamp_approved.png" alt="">
+          <img class="prop-img prop-pen" src="assets/sprites/ink_pen.png" alt="">
+        </div>
+        <div class="title-eyebrow">EDITORIAL RESEARCH DESK</div>
+        <h1 class="title-heading">Synthesis Desk</h1>
+        <p class="title-subtitle">
+          Five facts. One razor-specific brief. Highlight the action verb, cross out true-but-irrelevant notes, and stamp the only sentence that nails the rhetorical goal.
+        </p>
+        <div class="title-steps" aria-hidden="true">
+          <span class="step-pill step-amber">1. Highlight Verb</span>
+          <span class="step-pill step-navy">2. Cross Out Distractors</span>
+          <span class="step-pill step-crimson">3. Stamp Best Sentence</span>
+        </div>
+        <div id="title-best-score" class="title-best-score" hidden></div>
+        <button id="start-btn" class="primary-btn start-btn" type="button">
+          Open Research Desk
+        </button>
+      </div>
+    </section>
+
+    <!-- Main Playing Workspace -->
+    <main id="play-screen" class="play-screen" hidden>
+      <!-- Top HUD Bar -->
+      <header class="hud-bar">
+        <div class="hud-left">
+          <span class="hud-brand">SYNTHESIS DESK</span>
+          <span id="hud-brief-counter" class="hud-pill hud-round">Brief 1 / 8</span>
+          <div id="hud-pips" class="hud-pips" aria-label="Brief progress"></div>
+        </div>
+        <div class="hud-right">
+          <div class="hud-stat">
+            <span class="hud-stat-label">SCORE</span>
+            <span id="hud-score" class="hud-stat-val">0</span>
+          </div>
+          <div class="hud-stat">
+            <span class="hud-stat-label">STREAK</span>
+            <span id="hud-streak" class="hud-stat-val">0</span>
+          </div>
+          <button id="mute-btn" class="icon-btn" type="button" aria-label="Toggle sound" title="Toggle sound (M)">
+            <span id="mute-icon" class="mute-icon" aria-hidden="true"></span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Desk Two-Column Grid -->
+      <div class="desk-grid">
+        <!-- Left Column: Goal Brief + 5 Research Index Cards -->
+        <section class="desk-col desk-col-notes" aria-label="Goal Brief and Research Notes">
+          <!-- Goal Brief Card -->
+          <div id="goal-card" class="goal-card">
+            <div class="goal-header">
+              <div class="goal-header-left">
+                <span class="goal-kicker">RHETORICAL BRIEF</span>
+                <span id="topic-badge" class="topic-badge">Architecture</span>
+              </div>
+              <img class="mini-tool-icon" src="assets/sprites/highlighter_pen.png" alt="" aria-hidden="true">
+            </div>
+            <p id="goal-text" class="goal-text"></p>
+            <div class="checklist-bar" aria-label="Goal Checklist">
+              <div id="chk-verb" class="check-item">
+                <span class="check-box">○</span>
+                <span id="chk-verb-label">Tap action verb</span>
+              </div>
+              <div id="chk-filter" class="check-item">
+                <span class="check-box">○</span>
+                <span id="chk-filter-label">Cross out distractors (0)</span>
+              </div>
+              <div id="chk-submit" class="check-item">
+                <span class="check-box">○</span>
+                <span>Stamp matching sentence</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 5 Research Index Cards -->
+          <div class="notes-section">
+            <div class="section-bar">
+              <span class="section-title">RESEARCH INDEX CARDS</span>
+              <span id="notes-hint" class="section-hint">Tap a card to cross out irrelevant facts</span>
+            </div>
+            <div id="cards-grid" class="cards-grid"></div>
+          </div>
+        </section>
+
+        <!-- Right Column: Submission Tray (4 Candidate Sentences) -->
+        <section class="desk-col desk-col-tray" aria-label="Submission Tray">
+          <div class="tray-panel">
+            <div class="tray-header">
+              <div>
+                <span class="section-title">SUBMISSION TRAY</span>
+                <span id="tray-hint" class="section-hint">All 4 are factually true — pick the 1 that fulfills the goal</span>
+              </div>
+              <img class="mini-tool-icon" src="assets/sprites/stamp_approved.png" alt="" aria-hidden="true">
+            </div>
+
+            <div id="options-list" class="options-list"></div>
+
+            <!-- Editorial Feedback Bar -->
+            <div id="feedback-bar" class="feedback-bar" hidden>
+              <div class="feedback-content">
+                <span id="feedback-badge" class="feedback-badge">NOTE</span>
+                <p id="feedback-text" class="feedback-text"></p>
+              </div>
+              <button id="next-btn" class="primary-btn next-btn" type="button" hidden>
+                Next Brief →
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Editorial Summary Screen (Game Over) -->
+    <section id="summary-screen" class="summary-screen" hidden aria-label="Editorial Summary">
+      <div class="summary-card">
+        <div class="summary-stamp-badge">DESK COMPLETE</div>
+        <h2 class="summary-heading">Editorial Summary</h2>
+        <div id="summary-rank" class="summary-rank">Managing Editor</div>
+
+        <div class="summary-stats-grid">
+          <div class="summary-stat-box">
+            <span class="summary-stat-label">FINAL SCORE</span>
+            <span id="sum-score" class="summary-stat-value">0</span>
+          </div>
+          <div class="summary-stat-box">
+            <span class="summary-stat-label">FIRST-TRY ACCURACY</span>
+            <span id="sum-accuracy" class="summary-stat-value">0%</span>
+          </div>
+          <div class="summary-stat-box">
+            <span class="summary-stat-label">BEST STREAK</span>
+            <span id="sum-streak" class="summary-stat-value">0</span>
+          </div>
+          <div class="summary-stat-box">
+            <span class="summary-stat-label">VERBS HIGHLIGHTED</span>
+            <span id="sum-verbs" class="summary-stat-value">0 / 8</span>
+          </div>
+          <div class="summary-stat-box">
+            <span class="summary-stat-label">CLEAN FILTERS</span>
+            <span id="sum-filters" class="summary-stat-value">0 / 8</span>
+          </div>
+          <div class="summary-stat-box">
+            <span class="summary-stat-label">BEST SCORE</span>
+            <span id="sum-best" class="summary-stat-value">0</span>
+          </div>
+        </div>
+
+        <button id="play-again-btn" class="primary-btn play-again-btn" type="button">
+          Play Again
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <canvas id="vfx-canvas" aria-hidden="true"></canvas>
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

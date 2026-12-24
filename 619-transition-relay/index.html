@@ -1,0 +1,1019 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Transition Relay</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #070b14;
+      --panel-bg: rgba(9, 15, 28, 0.88);
+      --panel-border: rgba(56, 189, 248, 0.34);
+      --text-main: #eaf4ff;
+      --text-dim: #92abc8;
+      --c-continue: #00f0ff;
+      --c-contrast: #ff3d8b;
+      --c-cause: #ffb800;
+      --c-example: #00ff88;
+      --c-danger: #ff3855;
+      --c-lock: #22ffa8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', system-ui, sans-serif;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Diegetic HUD / UI overlay */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding:
+        max(12px, env(safe-area-inset-top))
+        max(14px, env(safe-area-inset-right))
+        max(12px, env(safe-area-inset-bottom))
+        max(14px, env(safe-area-inset-left));
+    }
+
+    /* Top HUD Bar */
+    #hud-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    #hud-bar.visible {
+      display: flex;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      background: var(--panel-bg);
+      border: 1px solid rgba(0, 240, 255, 0.28);
+      border-radius: 6px;
+      padding: 6px 11px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55), inset 0 0 10px rgba(0, 240, 255, 0.06);
+      backdrop-filter: blur(4px);
+    }
+
+    .hud-label {
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      font-weight: 700;
+    }
+
+    .hud-val {
+      font-family: 'Space Mono', monospace;
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .hud-val.cyan { color: var(--c-continue); }
+    .hud-val.amber { color: var(--c-cause); }
+    .hud-val.green { color: var(--c-example); }
+
+    .shields-wrap {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .shield-pip {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      background: var(--c-continue);
+      box-shadow: 0 0 8px var(--c-continue);
+      transform: rotate(45deg);
+      transition: all 0.2s ease;
+    }
+
+    .shield-pip.lost {
+      background: rgba(255, 56, 85, 0.18);
+      border: 1px solid rgba(255, 56, 85, 0.5);
+      box-shadow: none;
+    }
+
+    .stability-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 150px;
+    }
+
+    .stability-track {
+      flex: 1;
+      height: 10px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      border-radius: 5px;
+      overflow: hidden;
+      min-width: 84px;
+    }
+
+    .stability-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #00f0ff, #00ff88);
+      box-shadow: 0 0 10px rgba(0, 240, 255, 0.65);
+      transition: width 0.08s linear, background 0.2s ease;
+    }
+
+    .stability-fill.warn {
+      background: linear-gradient(90deg, #ff3855, #ffb800);
+      box-shadow: 0 0 10px rgba(255, 56, 85, 0.75);
+    }
+
+    .icon-btn {
+      pointer-events: auto;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 6px 10px;
+      background: var(--panel-bg);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      border-radius: 6px;
+      color: var(--text-main);
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--c-continue);
+      background: rgba(0, 240, 255, 0.14);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Main Play Workspace */
+    #play-overlay {
+      flex: 1;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      width: 100%;
+      max-width: 980px;
+      margin: 8px auto 0;
+      gap: 8px;
+      min-height: 0;
+    }
+
+    #play-overlay.active {
+      display: flex;
+    }
+
+    /* Top Sentence Bridge Terminal */
+    #bridge-panel {
+      pointer-events: auto;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.65), inset 0 0 18px rgba(0, 240, 255, 0.07);
+      backdrop-filter: blur(6px);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    #bridge-panel.glitch {
+      border-color: var(--c-danger);
+      box-shadow: 0 0 24px rgba(255, 56, 85, 0.45);
+    }
+
+    #bridge-panel.surge {
+      border-color: var(--c-lock);
+      box-shadow: 0 0 28px rgba(34, 255, 168, 0.48);
+    }
+
+    /* Parallel Bus Tabs */
+    #bus-tabs {
+      display: none;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    #bus-tabs.visible {
+      display: flex;
+    }
+
+    .bus-tab {
+      pointer-events: auto;
+      flex: 1;
+      min-width: 110px;
+      min-height: 36px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      background: rgba(15, 24, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      color: var(--text-dim);
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      text-align: left;
+      transition: all 0.15s ease;
+    }
+
+    .bus-tab-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+    }
+
+    .bus-tab.active {
+      border-color: var(--c-continue);
+      color: #fff;
+      background: rgba(0, 240, 255, 0.13);
+      box-shadow: 0 0 12px rgba(0, 240, 255, 0.24);
+    }
+
+    .bus-tab.locked {
+      border-color: var(--c-example);
+      color: var(--c-example);
+      background: rgba(0, 255, 136, 0.1);
+    }
+
+    .bus-mini-bar {
+      width: 100%;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .bus-mini-fill {
+      height: 100%;
+      background: var(--c-continue);
+      transition: width 0.08s linear;
+    }
+
+    .bus-tab.locked .bus-mini-fill {
+      background: var(--c-example);
+    }
+
+    .sentence-text {
+      font-size: clamp(14px, 1.85vw, 18px);
+      line-height: 1.5;
+      color: #f0f7ff;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+      font-weight: 400;
+    }
+
+    .blank-slot {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 1px 10px;
+      margin: 0 3px;
+      border-radius: 5px;
+      border: 1.5px dashed var(--c-continue);
+      background: rgba(0, 240, 255, 0.12);
+      color: var(--c-continue);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      vertical-align: baseline;
+      transition: all 0.2s ease;
+    }
+
+    .blank-slot.tagged-continue { border-color: var(--c-continue); color: var(--c-continue); background: rgba(0, 240, 255, 0.16); border-style: solid; }
+    .blank-slot.tagged-contrast { border-color: var(--c-contrast); color: var(--c-contrast); background: rgba(255, 61, 139, 0.16); border-style: solid; }
+    .blank-slot.tagged-cause { border-color: var(--c-cause); color: var(--c-cause); background: rgba(255, 184, 0, 0.16); border-style: solid; }
+    .blank-slot.tagged-example { border-color: var(--c-example); color: var(--c-example); background: rgba(0, 255, 136, 0.16); border-style: solid; }
+    .blank-slot.locked { border-color: var(--c-lock); color: #04131c; background: var(--c-lock); border-style: solid; box-shadow: 0 0 14px var(--c-lock); }
+
+    #feedback-banner {
+      margin-top: 8px;
+      min-height: 22px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--c-continue);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    #feedback-banner.warn { color: #ff6b81; }
+    #feedback-banner.trap { color: #ffd166; }
+    #feedback-banner.good { color: var(--c-example); }
+
+    .step-badge {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: rgba(0, 240, 255, 0.16);
+      border: 1px solid rgba(0, 240, 255, 0.45);
+      color: var(--c-continue);
+      white-space: nowrap;
+    }
+
+    /* Center clear viewport window so Phaser circuit board shines */
+    #circuit-window {
+      flex: 1;
+      min-height: 70px;
+      pointer-events: none;
+    }
+
+    /* Bottom Interactive Router Controls */
+    #controls-dock {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .dock-section-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 2px;
+    }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .arrow-btn, .word-btn {
+      pointer-events: auto;
+      position: relative;
+      min-height: 54px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--panel-bg);
+      border: 1.5px solid rgba(148, 163, 184, 0.35);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', sans-serif;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      text-align: center;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(5px);
+      transition: transform 0.1s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.2s ease, background 0.15s ease;
+    }
+
+    .arrow-btn:active:not(:disabled),
+    .word-btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    .arrow-btn[data-rel="continue"] { border-color: rgba(0, 240, 255, 0.55); }
+    .arrow-btn[data-rel="contrast"] { border-color: rgba(255, 61, 139, 0.55); }
+    .arrow-btn[data-rel="cause"]    { border-color: rgba(255, 184, 0, 0.55); }
+    .arrow-btn[data-rel="example"]  { border-color: rgba(0, 255, 136, 0.55); }
+
+    .arrow-btn[data-rel="continue"]:hover:not(:disabled) { background: rgba(0, 240, 255, 0.16); box-shadow: 0 0 18px rgba(0, 240, 255, 0.35); }
+    .arrow-btn[data-rel="contrast"]:hover:not(:disabled) { background: rgba(255, 61, 139, 0.16); box-shadow: 0 0 18px rgba(255, 61, 139, 0.35); }
+    .arrow-btn[data-rel="cause"]:hover:not(:disabled)    { background: rgba(255, 184, 0, 0.16); box-shadow: 0 0 18px rgba(255, 184, 0, 0.35); }
+    .arrow-btn[data-rel="example"]:hover:not(:disabled)  { background: rgba(0, 255, 136, 0.16); box-shadow: 0 0 18px rgba(0, 255, 136, 0.35); }
+
+    .arrow-btn.selected[data-rel="continue"] { background: rgba(0, 240, 255, 0.26); border-color: var(--c-continue); box-shadow: 0 0 22px rgba(0, 240, 255, 0.55); }
+    .arrow-btn.selected[data-rel="contrast"] { background: rgba(255, 61, 139, 0.26); border-color: var(--c-contrast); box-shadow: 0 0 22px rgba(255, 61, 139, 0.55); }
+    .arrow-btn.selected[data-rel="cause"]    { background: rgba(255, 184, 0, 0.26); border-color: var(--c-cause); box-shadow: 0 0 22px rgba(255, 184, 0, 0.55); }
+    .arrow-btn.selected[data-rel="example"]  { background: rgba(0, 255, 136, 0.26); border-color: var(--c-example); box-shadow: 0 0 22px rgba(0, 255, 136, 0.55); }
+
+    .arrow-btn.dimmed {
+      opacity: 0.35;
+      pointer-events: none;
+    }
+
+    .arrow-btn.pulse-hint {
+      animation: hintPulse 0.45s ease 2;
+    }
+
+    @keyframes hintPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.04); box-shadow: 0 0 22px rgba(0, 240, 255, 0.7); }
+    }
+
+    .arrow-head {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .arrow-glyph {
+      font-size: 18px;
+      line-height: 1;
+    }
+
+    .arrow-btn[data-rel="continue"] .arrow-head { color: var(--c-continue); }
+    .arrow-btn[data-rel="contrast"] .arrow-head { color: var(--c-contrast); }
+    .arrow-btn[data-rel="cause"] .arrow-head    { color: var(--c-cause); }
+    .arrow-btn[data-rel="example"] .arrow-head  { color: var(--c-example); }
+
+    .arrow-sub {
+      font-size: 11px;
+      color: var(--text-dim);
+      font-weight: 400;
+    }
+
+    .key-badge {
+      position: absolute;
+      top: 5px;
+      left: 6px;
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 3px;
+      background: rgba(255, 255, 255, 0.09);
+      color: var(--text-dim);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    /* Word Connector Nodes */
+    .word-btn {
+      min-height: 56px;
+      border-color: rgba(100, 116, 139, 0.35);
+    }
+
+    .word-btn.step1-locked {
+      opacity: 0.56;
+      border-style: dashed;
+    }
+
+    .word-btn.ready {
+      border-color: rgba(0, 240, 255, 0.65);
+      background: rgba(11, 22, 42, 0.92);
+      box-shadow: 0 0 16px rgba(0, 240, 255, 0.22);
+    }
+
+    .word-btn.ready:hover:not(:disabled) {
+      border-color: #ffffff;
+      background: rgba(0, 240, 255, 0.2);
+      box-shadow: 0 0 22px rgba(0, 240, 255, 0.45);
+    }
+
+    .word-btn.trap-eliminated {
+      opacity: 0.42;
+      background: rgba(35, 12, 22, 0.72);
+      border-color: rgba(255, 56, 85, 0.5);
+      border-style: dashed;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .word-btn.trap-eliminated .word-label {
+      text-decoration: line-through;
+      color: #ff8fa3;
+    }
+
+    .word-btn.wrong-picked {
+      border-color: var(--c-danger);
+      background: rgba(255, 56, 85, 0.2);
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .word-btn.correct-locked {
+      border-color: var(--c-lock);
+      background: rgba(34, 255, 168, 0.25);
+      box-shadow: 0 0 24px rgba(34, 255, 168, 0.6);
+    }
+
+    .word-label {
+      font-size: clamp(14px, 1.5vw, 17px);
+      font-weight: 700;
+      color: #ffffff;
+      word-break: break-word;
+    }
+
+    .word-tag {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+    }
+
+    .word-btn.trap-eliminated .word-tag {
+      color: #ff6b81;
+    }
+
+    .word-btn.correct-locked .word-tag {
+      color: var(--c-lock);
+    }
+
+    /* Fullscreen Modal Overlays (Title & Game Over) */
+    .modal-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 45%, rgba(7, 15, 32, 0.58), rgba(4, 7, 15, 0.84));
+      pointer-events: auto;
+    }
+
+    .modal-screen.active {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 560px;
+      background: rgba(9, 15, 29, 0.92);
+      border: 1.5px solid rgba(0, 240, 255, 0.45);
+      border-radius: 14px;
+      padding: 26px 28px;
+      text-align: center;
+      box-shadow: 0 16px 50px rgba(0, 0, 0, 0.78), 0 0 36px rgba(0, 240, 255, 0.16);
+      backdrop-filter: blur(8px);
+    }
+
+    .kicker {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--c-continue);
+      margin-bottom: 6px;
+    }
+
+    .game-title {
+      font-size: clamp(32px, 5vw, 48px);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      line-height: 1.05;
+      color: #ffffff;
+      text-shadow: 0 0 24px rgba(0, 240, 255, 0.55);
+      margin-bottom: 10px;
+    }
+
+    .subtitle {
+      font-size: 15px;
+      line-height: 1.45;
+      color: #b8cde6;
+      margin-bottom: 18px;
+    }
+
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+      text-align: left;
+    }
+
+    .step-card {
+      background: rgba(15, 25, 46, 0.85);
+      border: 1px solid rgba(0, 240, 255, 0.24);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+
+    .step-card h3 {
+      font-size: 13px;
+      color: var(--c-continue);
+      margin-bottom: 4px;
+      letter-spacing: 0.05em;
+    }
+
+    .step-card p {
+      font-size: 13px;
+      color: #c5d7ec;
+      line-height: 1.35;
+    }
+
+    .legend-pills {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 20px;
+    }
+
+    .legend-pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid currentColor;
+    }
+
+    .primary-cta {
+      pointer-events: auto;
+      min-width: 210px;
+      min-height: 52px;
+      padding: 12px 28px;
+      border-radius: 9px;
+      border: 2px solid var(--c-continue);
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.24), rgba(0, 255, 136, 0.18));
+      color: #ffffff;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 0 26px rgba(0, 240, 255, 0.36);
+      transition: transform 0.12s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+
+    .primary-cta:hover {
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.38), rgba(0, 255, 136, 0.28));
+      box-shadow: 0 0 34px rgba(0, 240, 255, 0.6);
+      transform: translateY(-1px);
+    }
+
+    .primary-cta:active {
+      transform: scale(0.97);
+    }
+
+    .primary-cta:disabled {
+      opacity: 0.5;
+      cursor: wait;
+    }
+
+    .control-hint {
+      margin-top: 12px;
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin: 16px 0 20px;
+    }
+
+    .stat-box {
+      background: rgba(15, 25, 46, 0.85);
+      border: 1px solid rgba(0, 240, 255, 0.22);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+
+    .stat-box .hud-label {
+      display: block;
+      margin-bottom: 3px;
+    }
+
+    .stat-box .hud-val {
+      font-size: 22px;
+    }
+
+    /* Hide key badges on touch devices */
+    @media (pointer: coarse) {
+      .key-badge {
+        display: none;
+      }
+    }
+
+    /* Compact mobile landscape (844x390) & narrow phone (390x844) responsiveness */
+    @media (max-width: 720px) {
+      .btn-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .steps-grid {
+        grid-template-columns: 1fr;
+      }
+      .hud-pill {
+        padding: 4px 8px;
+      }
+      .hud-val {
+        font-size: 14px;
+      }
+    }
+
+    @media (max-height: 460px) {
+      #ui-root {
+        padding: 5px 10px;
+      }
+      #hud-bar {
+        gap: 6px;
+      }
+      .hud-group {
+        flex-wrap: nowrap;
+        gap: 5px;
+      }
+      .hud-pill {
+        padding: 3px 7px;
+        gap: 5px;
+      }
+      .hud-label {
+        font-size: 10px;
+      }
+      .hud-val {
+        font-size: 13px;
+      }
+      .stability-wrap {
+        min-width: 110px;
+      }
+      .stability-track {
+        min-width: 56px;
+      }
+      .icon-btn {
+        min-height: 32px;
+        min-width: 44px;
+        padding: 3px 8px;
+        font-size: 11px;
+      }
+      #bridge-panel {
+        padding: 7px 11px;
+      }
+      .sentence-text {
+        font-size: 13px;
+        line-height: 1.35;
+      }
+      #feedback-banner {
+        margin-top: 4px;
+        font-size: 12px;
+        min-height: 18px;
+      }
+      #circuit-window {
+        min-height: 36px;
+      }
+      .arrow-btn, .word-btn {
+        min-height: 44px;
+        padding: 5px 8px;
+      }
+      .arrow-sub {
+        display: none;
+      }
+      .modal-card {
+        padding: 14px 18px;
+      }
+      .steps-grid, .legend-pills {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-root">
+    <!-- Top HUD -->
+    <header id="hud-bar" aria-label="Relay Telemetry">
+      <div class="hud-group">
+        <div class="hud-pill">
+          <span class="hud-label">Round</span>
+          <span class="hud-val cyan" id="hud-round">1</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">Bus</span>
+          <span class="hud-val green" id="hud-bus-mode">SINGLE</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">Score</span>
+          <span class="hud-val" id="hud-score">0</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">Streak</span>
+          <span class="hud-val amber" id="hud-streak">x1</span>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <div class="hud-pill">
+          <span class="hud-label">Shields</span>
+          <div class="shields-wrap" id="hud-shields">
+            <span class="shield-pip"></span>
+            <span class="shield-pip"></span>
+            <span class="shield-pip"></span>
+          </div>
+        </div>
+        <div class="hud-pill stability-wrap">
+          <span class="hud-label">Grid</span>
+          <div class="stability-track">
+            <div class="stability-fill" id="hud-stability-fill"></div>
+          </div>
+        </div>
+        <button class="icon-btn" id="btn-mute" type="button" aria-label="Toggle Audio">SFX ON</button>
+      </div>
+    </header>
+
+    <!-- Active Gameplay Overlay -->
+    <main id="play-overlay">
+      <section id="bridge-panel">
+        <div id="bus-tabs" role="tablist" aria-label="Parallel Relay Channels"></div>
+        <div class="sentence-text" id="sentence-display"></div>
+        <div id="feedback-banner">
+          <span id="feedback-text">STEP 1: Tag the logical relationship arrow between Sentence A and Sentence B.</span>
+          <span class="step-badge" id="step-badge">STEP 1 / 2</span>
+        </div>
+      </section>
+
+      <!-- Open window showing the live Phaser circuit pipes, packets & glitch sparks -->
+      <div id="circuit-window"></div>
+
+      <section id="controls-dock">
+        <div class="dock-section-label">
+          <span>STEP 1 · LOGIC RELATIONSHIP ARROW</span>
+          <span id="arrow-status-hint">SELECT DIRECTION</span>
+        </div>
+        <div class="btn-grid" id="arrow-row">
+          <button class="arrow-btn" type="button" data-rel="continue">
+            <span class="key-badge">1</span>
+            <span class="arrow-head"><span class="arrow-glyph">→</span> CONTINUE</span>
+            <span class="arrow-sub">Addition · Similarity</span>
+          </button>
+          <button class="arrow-btn" type="button" data-rel="contrast">
+            <span class="key-badge">2</span>
+            <span class="arrow-head"><span class="arrow-glyph">⇄</span> CONTRAST</span>
+            <span class="arrow-sub">Pivot · Opposition</span>
+          </button>
+          <button class="arrow-btn" type="button" data-rel="cause">
+            <span class="key-badge">3</span>
+            <span class="arrow-head"><span class="arrow-glyph">⇒</span> CAUSE</span>
+            <span class="arrow-sub">Effect · Consequence</span>
+          </button>
+          <button class="arrow-btn" type="button" data-rel="example">
+            <span class="key-badge">4</span>
+            <span class="arrow-head"><span class="arrow-glyph">↘</span> EXAMPLE</span>
+            <span class="arrow-sub">Narrow · Illustrate</span>
+          </button>
+        </div>
+
+        <div class="dock-section-label">
+          <span>STEP 2 · TRANSITION CONNECTOR NODES</span>
+          <span id="word-status-hint">LOCKED UNTIL STEP 1</span>
+        </div>
+        <div class="btn-grid" id="word-row">
+          <button class="word-btn step1-locked" type="button" data-idx="0">
+            <span class="key-badge">1</span>
+            <span class="word-label">—</span>
+            <span class="word-tag">STANDBY</span>
+          </button>
+          <button class="word-btn step1-locked" type="button" data-idx="1">
+            <span class="key-badge">2</span>
+            <span class="word-label">—</span>
+            <span class="word-tag">STANDBY</span>
+          </button>
+          <button class="word-btn step1-locked" type="button" data-idx="2">
+            <span class="key-badge">3</span>
+            <span class="word-label">—</span>
+            <span class="word-tag">STANDBY</span>
+          </button>
+          <button class="word-btn step1-locked" type="button" data-idx="3">
+            <span class="key-badge">4</span>
+            <span class="word-label">—</span>
+            <span class="word-tag">STANDBY</span>
+          </button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Title Screen -->
+  <div class="modal-screen active" id="title-screen">
+    <div class="modal-card">
+      <div class="kicker">SAT / ACT WRITING · LOGIC CIRCUIT</div>
+      <h1 class="game-title">TRANSITION RELAY</h1>
+      <p class="subtitle">
+        Route high-voltage logic between adjacent sentences. Tag the directional arrow first to short-circuit synonym-pair traps, then lock in the unique match.
+      </p>
+      <div class="steps-grid">
+        <div class="step-card">
+          <h3>1. TAG THE LOGIC ARROW</h3>
+          <p>Identify whether Sentence B continues, contrasts, results from, or illustrates Sentence A.</p>
+        </div>
+        <div class="step-card">
+          <h3>2. ZAP SYNONYM TRAPS</h3>
+          <p>Two choices with identical meaning cancel each other out. Lock in the unique bridge!</p>
+        </div>
+      </div>
+      <div class="legend-pills">
+        <span class="legend-pill" style="color: var(--c-continue);">→ CONTINUE</span>
+        <span class="legend-pill" style="color: var(--c-contrast);">⇄ CONTRAST</span>
+        <span class="legend-pill" style="color: var(--c-cause);">⇒ CAUSE</span>
+        <span class="legend-pill" style="color: var(--c-example);">↘ EXAMPLE</span>
+      </div>
+      <button class="primary-cta" id="btn-start" type="button" disabled>INITIALIZING...</button>
+      <div class="control-hint" id="title-control-hint">Click or press 1–4 to tag arrows &amp; lock connectors</div>
+    </div>
+  </div>
+
+  <!-- Game Over Screen -->
+  <div class="modal-screen" id="gameover-screen">
+    <div class="modal-card">
+      <div class="kicker" id="gameover-reason">GRID OVERLOAD</div>
+      <h2 class="game-title" style="font-size: clamp(28px, 4vw, 40px);">RELAY OFFLINE</h2>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <span class="hud-label">Final Score</span>
+          <span class="hud-val cyan" id="go-score">0</span>
+        </div>
+        <div class="stat-box">
+          <span class="hud-label">Best Score</span>
+          <span class="hud-val green" id="go-best">0</span>
+        </div>
+        <div class="stat-box">
+          <span class="hud-label">Relays Locked</span>
+          <span class="hud-val" id="go-solved">0</span>
+        </div>
+        <div class="stat-box">
+          <span class="hud-label">Max Streak</span>
+          <span class="hud-val amber" id="go-streak">0</span>
+        </div>
+      </div>
+      <button class="primary-cta" id="btn-restart" type="button">REBOOT RELAY</button>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="pillowfort:mobile-ready">
+    <title>Literary Lens Lab</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <canvas id="lab-canvas" aria-label="Triple-Filter Optical Microscope"></canvas>
+
+    <!-- Title Screen Overlay -->
+    <div id="title-overlay" role="dialog" aria-label="Literary Lens Lab Title">
+      <div class="title-plaque">
+        <div class="title-eyebrow">Triple-Filter Critical Microscope · G11–G12</div>
+        <h1 class="title-heading">Literary Lens Lab</h1>
+        <p class="title-subtitle">
+          Rotate three optical critical lenses across original novel excerpts, illuminate matching
+          textual evidence, and lock in a coherent analytical thesis without mixing incompatible claims.
+        </p>
+        <div class="title-lens-badges">
+          <span class="title-lens-chip">
+            <span class="chip-dot" style="background: #f2a93b"></span>Historical Context
+          </span>
+          <span class="title-lens-chip">
+            <span class="chip-dot" style="background: #38d9f5"></span>Character Psychology
+          </span>
+          <span class="title-lens-chip">
+            <span class="chip-dot" style="background: #c06cff"></span>Social/Class Power
+          </span>
+        </div>
+        <button id="start-btn" class="primary-cta" type="button">Enter Lab</button>
+        <div id="title-progress-note" class="title-progress-note">4 Original Excerpts · 12 Critical Lens Studies</div>
+      </div>
+    </div>
+
+    <!-- Main Lab UI Overlay -->
+    <div id="ui-root">
+      <div id="game-shell">
+        <!-- Top Telemetry Bar -->
+        <header class="hud-bar">
+          <div class="hud-group">
+            <span class="hud-brand">Literary Lens Lab</span>
+            <nav id="excerpt-tabs" class="excerpt-tabs" aria-label="Novel Excerpts"></nav>
+          </div>
+          <div class="hud-group">
+            <div class="hud-stat">Score <strong id="hud-score">0</strong></div>
+            <div class="hud-stat">Studies <strong id="hud-studies">0/12</strong></div>
+            <button id="mute-btn" class="icon-btn" type="button" aria-label="Toggle Audio">Sound On</button>
+          </div>
+        </header>
+
+        <!-- Split Workspace: Optical Turret Bay + Specimen Slide -->
+        <main class="lab-workspace">
+          <section class="optical-bay" aria-label="Optical Microscope Controls">
+            <div id="turret-stage-anchor" class="turret-stage-anchor">
+              <div class="stage-badge-row">
+                <span>TRIPLE-FILTER TURRET</span>
+                <span id="stage-active-code" class="stage-active-code">OPT-01 · HIST</span>
+              </div>
+              <div id="stage-hint" class="stage-hint">Click lens ring or press 1 · 2 · 3</div>
+            </div>
+
+            <div class="lens-controls-card">
+              <div id="lens-selector-row" class="lens-selector-row" role="tablist" aria-label="Critical Lenses"></div>
+              <div class="lens-prompt-box">
+                <div id="lens-prompt-title" class="lens-prompt-title">Historical Context Prompt</div>
+                <div id="lens-prompt-text" class="lens-prompt-text"></div>
+                <div id="lens-markers" class="lens-markers"></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="analysis-column" aria-label="Specimen Excerpt and Thesis Builder">
+            <div class="workflow-tabs">
+              <div class="workflow-tab-group" role="tablist" aria-label="Analysis Step">
+                <button id="tab-inspect" class="workflow-tab active" type="button" role="tab" aria-selected="true">
+                  1. Inspect Excerpt
+                </button>
+                <button id="tab-thesis" class="workflow-tab" type="button" role="tab" aria-selected="false">
+                  2. Build Thesis
+                </button>
+              </div>
+              <button id="goto-thesis-btn" class="workflow-next-btn" type="button" disabled>
+                Build Thesis →
+              </button>
+            </div>
+
+            <article id="specimen-slide" class="specimen-slide">
+              <div class="specimen-header">
+                <div>
+                  <h2 id="specimen-title" class="specimen-title"></h2>
+                  <div id="specimen-meta" class="specimen-meta"></div>
+                </div>
+                <div id="evidence-meter" class="evidence-meter">Evidence <strong>0/3</strong></div>
+              </div>
+              <p id="specimen-brief" class="specimen-brief"></p>
+              <div id="excerpt-lines" class="excerpt-lines"></div>
+              <div id="optic-feedback" class="optic-feedback" role="status" aria-live="polite">
+                Select lines in the excerpt that match the active critical lens.
+              </div>
+            </article>
+
+            <section id="thesis-panel" class="thesis-panel hidden" aria-label="Coherent Thesis Builder">
+              <div class="thesis-header">
+                <span class="thesis-title">Analytical Thesis Builder</span>
+                <span id="thesis-sub" class="thesis-sub">Choose a focused claim for the active lens without mixing incompatible lenses.</span>
+              </div>
+              <div id="collected-evidence-tray" class="collected-evidence-tray"></div>
+              <div id="thesis-options" class="thesis-options"></div>
+              <div class="thesis-footer">
+                <span id="thesis-ready-hint" class="thesis-sub">Highlight evidence lines above, then select a thesis claim.</span>
+                <button id="lock-thesis-btn" class="lock-btn" type="button" disabled>Lock In Thesis</button>
+              </div>
+            </section>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <!-- Evidence Support Breakdown Modal -->
+    <div id="breakdown-modal" role="dialog" aria-modal="true" aria-label="Evidence Support Breakdown">
+      <div class="breakdown-card">
+        <div class="breakdown-top">
+          <div style="display: flex; align-items: center; gap: 14px">
+            <div id="bd-grade" class="grade-badge">A</div>
+            <div>
+              <div id="bd-eyebrow" class="title-eyebrow" style="margin-bottom: 2px">Evidence Support Breakdown</div>
+              <h2 id="bd-title" class="specimen-title"></h2>
+              <div id="bd-metrics" class="specimen-meta"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="bd-verdict" class="breakdown-verdict-box"></div>
+        <div id="bd-evidence-list" class="breakdown-list"></div>
+        <div id="bd-takeaway" class="breakdown-takeaway"></div>
+
+        <div class="breakdown-actions">
+          <button id="bd-try-lens-btn" class="secondary-btn" type="button">Try Another Lens</button>
+          <button id="bd-next-btn" class="lock-btn" type="button">Next Excerpt</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="dist/bundle.js"></script>
+  </body>
+</html>
